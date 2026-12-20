@@ -1,0 +1,43 @@
+# Planning documents (local only)
+*project_brief*.docx
+
+# Build output (CMake presets write under build/)
+build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+build.ninja
+.ninja_deps
+.ninja_log
+
+# Compiled and linked artefacts
+*.obj
+*.pdb
+*.ilk
+*.tlog
+*.exp
+*.exe
+*.dll
+
+# Qt generated files (would only appear in-source)
+moc_*.cpp
+moc_predefs.h
+qrc_*.cpp
+*_qmltyperegistrations.cpp
+*.qmlc
+*.jsc
+.qmlls.ini
+
+# Editor / IDE
+.vscode/
+.vs/
+.qoder/
+*.user
+CMakeLists.txt.user*
+*.autosave
+
+# OS
+Thumbs.db
+desktop.ini

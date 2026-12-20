@@ -1,0 +1,55 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-debug",
+      "displayName": "Windows MSVC x64 Debug (Ninja)",
+      "description": "Run from an x64 Native Tools Command Prompt for Visual Studio. Set QTDIR to the Qt 6 kit (for example C:/Qt/6.12.1/msvc2022_64) before configuring.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "NYX_BUILD_HOST": "ON",
+        "CMAKE_PREFIX_PATH": "$env{QTDIR}"
+      }
+    },
+    {
+      "name": "windows-release",
+      "displayName": "Windows MSVC x64 RelWithDebInfo (Ninja)",
+      "description": "Run from an x64 Native Tools Command Prompt for Visual Studio. Set QTDIR to the Qt 6 kit before configuring.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "NYX_BUILD_HOST": "ON",
+        "CMAKE_PREFIX_PATH": "$env{QTDIR}"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug"
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release"
+    }
+  ]
+}

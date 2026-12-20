@@ -1,0 +1,118 @@
+# Nyx
+
+![status](https://img.shields.io/badge/status-scaffolding-orange)
+![Qt 6.12 LTS](https://img.shields.io/badge/Qt-6.12%20LTS-41CD52?logo=qt&logoColor=white)
+![Qt Quick 3D](https://img.shields.io/badge/Qt%20Quick-3D-41CD52?logo=qt&logoColor=white)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
+![CMake](https://img.shields.io/badge/CMake-3.25%2B-064F8C?logo=cmake&logoColor=white)
+![Windows 11](https://img.shields.io/badge/platform-Windows%2011%20first-0078D4)
+![WASAPI](https://img.shields.io/badge/audio-WASAPI-6f42c1)
+![SQLite](https://img.shields.io/badge/SQLite-library%20index-003B57?logo=sqlite&logoColor=white)
+![Lua](https://img.shields.io/badge/Lua-theme%20scripts-2C2D72?logo=lua&logoColor=white)
+
+**A Windows-first, theme-driven music player.** Nyx re-envisions the Winamp skin culture as a Rainmeter-style architecture: a stable media core owns audio, library and state, while the entire interface — window silhouette, layout, controls, playlists, visualisers, 3D scenes, animation and interaction — is supplied by installable theme packs.
+
+> **Status: pre-implementation.** The architecture brief is settled, Qt 6.12.1 LTS is installed, and the repository holds the build scaffold with two placeholder executables that both build and run. No audio, loader or theme format exists yet.
+
+---
+
+## What it is
+
+A music player where the theme is not a skin. A theme pack replaces the whole interface, down to the shape of the window, and can be written in a text editor, installed by copying a file, and reloaded without rebuilding or restarting the player.
+
+Four properties carry the design:
+
+- **Complete presentation ownership.** Window geometry, silhouette, layout, controls, animation, shaders, 3D content and optional sound effects all come from the pack. The core does not know what a play button looks like, or whether the window is rectangular.
+- **Bindings, not scripts.** The core publishes named, observable functional components — `transport`, `queue`, `volume`, `seek`, `library`, `playlists`, `analysis`, `source`, `window`. A theme element declares which component field it reflects and which command it issues. Data and presentation are joined by a declaration, so a theme stays an inspectable document rather than a program.
+- **Partial packs work.** A small set of functional slots must be reachable (transport, volume, seek, queue, library, window control). A pack that fills only some of them installs and runs, with the rest drawn by the built-in fallback. That is what makes a single-purpose pack — a visualiser, a cassette deck, a now-playing strip — viable for a first-time author.
+- **The interface is replaceable by design.** The core and the theme host are separate OS processes. Theme crashes, buggy shaders and hot-swaps cannot stop playback, reset the queue or unregister the player from the Windows system transport. It also makes the UI stack choice reversible behind a stable contract.
+
+## The stack
+
+**Qt 6.12 LTS + Qt Quick + Qt Quick 3D**, C++20, MSVC, CMake presets with Ninja. The Qt line is pinned to the LTS: 6.12.1, MSVC 2022 x64 kit, installed at `C:\Qt\6.12.1\msvc2022_64`.
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| UI and theming | Qt Quick (QML), loaded from disk at runtime | A runtime-loaded, declarative, textual UI language is exactly the shape the binding model needs. Themes are validated before anything renders. Pinned to Qt 6.12.1 LTS (MSVC 2022 x64). |
+| 3D and shaders | Qt Quick 3D (`RuntimeLoader` for glTF/GLB), `ShaderEffect`/`CustomShader` via Qt Shader Tools | Models arrive as files, not build artefacts; RHI resolves to Direct3D 11 on Windows. |
+| Native windowing | Win32 on the `QWindow::winId()` HWND: `QAbstractNativeEventFilter`, `WM_NCHITTEST`, `WM_DPICHANGED`, DWM corner and blur APIs | Per-pixel translucent silhouettes with real hit testing need the message loop, not an engine's window abstraction. |
+| Player core | C++20, Qt-free, separate process | Owns WASAPI output, library, queue, playlists and SMTC. No UI toolkit header allowed. |
+| Audio and metadata | WASAPI (candidate alternatives: miniaudio, or rodio/cubeb if the core ever moves to Rust), TagLib, SQLite | Windows-first makes direct WASAPI serious; all still open for selection and licence review. |
+| Theme scripting | Sandboxed Lua, optional | Interactions only. Standard-tier themes are declarative and require no code; raw QML is reserved for an explicitly trusted tier. |
+| Distribution | `windeployqt` dynamic build | Relocatable DLLs, which is also the form LGPL compliance prefers. |
+
+Rejected alternatives, for the record: **Godot 4** (strong renderer, but runtime loading does not cover scenes, so themes become engine-versioned binary packs that need the editor to author — the opposite of an inspectable text pack) and a **custom Rust/C++ Direct3D/DirectComposition host** (best possible control, but the UI toolkit, authoring toolchain and security boundary become the project before the music player exists).
+
+## First milestone and non-goals
+
+- **In scope:** local files the user already owns — playback, queue, playlists, library, analysis, built-in fallback presentation, hot-swap, shaped windows.
+- **Not in scope:** cross-platform parity, a visual theme editor, a plugin marketplace with native code, and account or streaming sources of any kind.
+- **Deferred by design:** a YouTube Music source that resolves streams outside the player and decodes them in the core, so themes keep real PCM analysis. Spotify is excluded. None of this is scheduled and none of it blocks the local-file core.
+
+## Mockups
+
+Exploratory concept images, not specifications — they exist to show the range of expression the binding model is meant to carry.
+
+<table>
+  <tr>
+    <td><img src="docs/mockups/13-1-retro-futurist-deck.png" alt="Retro-futurist hardware deck concept" width="330"></td>
+    <td><img src="docs/mockups/13-2-holographic-cyber-organic.png" alt="Holographic, cyber-organic interface concept" width="330"></td>
+    <td><img src="docs/mockups/13-3-theme-ecosystem.png" alt="Theme ecosystem and irregular player silhouette concept" width="330"></td>
+  </tr>
+  <tr>
+    <td><b>Retro-futurist hardware deck.</b> A physical-object metaphor: cassette transport, analogue VU meters, tactile dials bound to volume and seek, the counter bound to position.</td>
+    <td><b>Holographic / cyber-organic.</b> A translucent floating composition with organic 3D ornament, holographic panels and spectrum displays. The direction most exposed to analysis-capability limits.</td>
+    <td><b>Theme ecosystem.</b> A deliberately irregular silhouette beside a visual of installable packs and the split between interface, theme runtime and media services.</td>
+  </tr>
+</table>
+
+## Repository layout
+
+```
+CMakeLists.txt            top-level build; core always, host when Qt 6 is found
+CMakePresets.json         windows-debug / windows-release (Ninja, MSVC x64)
+docs/mockups/             the three concept images above
+src/
+  api/nyx_api.h           shared contract: version constants; nothing else yet
+  core/                   nyx-core — out-of-process player core (Qt-free)
+  host/                   nyx-host — Qt Quick theme host (QML module Nyx.Host)
+  host/qml/               built-in fallback surface, compiled into the host
+```
+
+`theme_driven_music_player_project_brief.docx` sits alongside the source tree but is ignored by Git: it is the working architecture document, kept local.
+
+## Building
+
+Requirements: Windows 11, Visual Studio with the MSVC x64 toolchain and bundled CMake/Ninja, and Qt 6.12 LTS with the MSVC kit (installed: `C:\Qt\6.12.1\msvc2022_64`, with Qt Quick, Qt Quick 3D, Qt Shader Tools and Quick Timeline). The user environment variable `QTDIR` points at the kit and the presets feed it to `CMAKE_PREFIX_PATH`.
+
+From an **x64 Native Tools Command Prompt for VS**:
+
+```bat
+cmake --preset windows-debug
+cmake --build --preset windows-debug
+```
+
+- `build/debug/src/core/nyx-core.exe` — Qt-free core; builds even with no Qt installed (configuration prints a notice and skips `nyx-host` when Qt 6.12 is absent).
+- `build/debug/nyx-host.exe` — Qt Quick host; shows the built-in fallback surface (`Nyx.Host` / `FallbackSurface.qml`) until the theme loader exists. It needs Qt's `bin` directory on `PATH` to find the DLLs, e.g. `set PATH=%QTDIR%\bin;%PATH%` before launching from a build prompt.
+
+## Roadmap
+
+The prototype plan is a set of throwaway spikes scored against fixed pass conditions, not a product backlog:
+
+| Spike | Question |
+| --- | --- |
+| A. Window | Irregular translucent silhouette, custom hit testing, drag/resize regions, per-monitor DPI, no ghosting. |
+| B. Theme package | Install, validate and load a theme by copying one file; reject a malformed archive with a located error. |
+| C. Hot-swap and restart | Kill the host mid-playback; playback, queue, library and SMTC survive; analysis frames sustain 60 Hz across the boundary. |
+| D. Hybrid rendering | 2D interface plus embedded GLB, custom shader and animated visualiser in one themed window. |
+| E. Binding model | Declarative bindings drive a bar, a label and a state colour with no scripting; an invalid binding fails at load with a location. |
+| F. Degradation | A source reporting `analysis` unavailable triggers the theme's `when` alternative; absence is declared, never timed out. |
+| G. Security boundary | Restricted script denials, archive and model limits, host recovered by fallback. |
+| H. Authoring loop | Save-to-screen under a second while playing, with no audio artefact. |
+| J. Distribution | Clean Windows package that installs and launches without a toolchain. |
+
+Spike I (sign-in surface) stays on hold; the deferred account route needs no embedded browser for playback. The component and binding contract is written before any theme system, and the spikes check the contract rather than vote on the engine.
+
+## Licence
+
+Not yet chosen — an open decision in the brief. Dependency and codec obligations are tracked separately and are not settled merely by playing local files; the Qt modules, decoder formats and any codec pool are audited before the first release.
