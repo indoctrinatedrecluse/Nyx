@@ -23,6 +23,20 @@ qt_add_executable(nyx_host
     thememanager.cpp
 )
 
+# The Nyx icon: embedded as the executable icon on Windows and compiled into
+# the host's resources so the window/taskbar icon matches (:/nyx.png).
+set(NYX_ICON_DIR "${PROJECT_SOURCE_DIR}/assets/icon")
+qt_add_resources(nyx_host "nyxicon"
+    PREFIX "/"
+    BASE "${NYX_ICON_DIR}"
+    FILES "${NYX_ICON_DIR}/nyx.png"
+)
+if(WIN32)
+    set(NYX_ICON_ICO "${NYX_ICON_DIR}/nyx.ico")
+    configure_file("${NYX_ICON_DIR}/nyx.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/nyx_host.rc" @ONLY)
+    target_sources(nyx_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/nyx_host.rc")
+endif()
+
 qt_add_qml_module(nyx_host
     URI Nyx.Host
     VERSION 1.0
@@ -38,6 +52,11 @@ qt_add_qml_module(nyx_host
         qml/NyxDial.qml
         qml/NyxSpectrum.qml
         qml/NyxList.qml
+        qml/NyxPolygon.qml
+        qml/NyxGlow.qml
+        qml/NyxParticles.qml
+        qml/NyxAurora.qml
+        qml/NyxWave.qml
 )
 
 target_include_directories(nyx_host PRIVATE ${PROJECT_SOURCE_DIR}/src/api)

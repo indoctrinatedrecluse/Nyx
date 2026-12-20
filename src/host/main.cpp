@@ -14,10 +14,13 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QImage>
+#include <QPainter>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QRegion>
 #include <QString>
 #include <QStringList>
 #include <QTextStream>
@@ -248,6 +251,9 @@ int runGui(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
     setIdentity();
+    // Themes own the window chrome, but the taskbar/alt-tab entry keeps the
+    // app's own Nyx icon.
+    QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/nyx.png")));
     QTextStream out(stdout);
     QTextStream errStream(stderr);
 
@@ -346,7 +352,36 @@ int runGui(int argc, char* argv[])
                 app.exit(1);
                 return;
             }
-            const QImage image = window->grabWindow();
+            QImage image = window->grabWindow();
+            // Apply the window mask (if any) to the saved image's alpha so the
+            // PNG shows the shaped silhouette rather than the bounding box. The
+            // grab is sized in device pixels (display scaling) while the mask is
+            // in logical window pixels, so render the region into an alpha layer
+            // at the grab's scale and punch the image through it. Both layers are
+            // pinned to a pixel ratio of 1 so the composite is a plain
+            // pixel-to-pixel blend.
+            const QRegion mask = window->mask();
+            if (!mask.isEmpty() && !image.isNull()) {
+                const qreal scaleX = window->width() > 0 ? qreal(image.width()) / window->width() : 1.0;
+                const qreal scaleY = window->height() > 0 ? qreal(image.height()) / window->height() : 1.0;
+                image.setDevicePixelRatio(1.0);
+                image = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+                QImage alpha(image.size(), QImage::Format_ARGB32_Premultiplied);
+                alpha.setDevicePixelRatio(1.0);
+                alpha.fill(Qt::transparent);
+                QPainter maskPainter(&alpha);
+                maskPainter.setPen(Qt::NoPen);
+                maskPainter.setBrush(Qt::white);
+                maskPainter.scale(scaleX, scaleY);
+                for (const QRect& rect : mask)
+                    maskPainter.drawRect(rect);
+                maskPainter.end();
+                QPainter painter(&image);
+                painter.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+                painter.drawImage(0, 0, alpha);
+                painter.end();
+                image.setDevicePixelRatio(1.0);
+            }
             if (image.isNull() || !image.save(opts.screenshot)) {
                 errStream << "nyx-host: could not write screenshot to " << opts.screenshot << "\n";
                 errStream.flush();

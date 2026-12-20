@@ -12,7 +12,7 @@
 
 **A Windows-first, theme-driven music player.** Nyx re-envisions the Winamp skin culture as a Rainmeter-style architecture: a stable media core owns audio, library and state, while the entire interface — window silhouette, layout, controls, playlists, visualisers, 3D scenes, animation and interaction — is supplied by installable theme packs.
 
-> **Status: POC — functional local player with a theme manager.** `nyx-core` plays MP3/FLAC/WAV files through miniaudio, reads tags with TagLib and serves state and commands on `\\.\pipe\nyx-core` (contract 0.2). `nyx-host` connects to it, validates theme packs, compiles them to QML and renders them, with hot reload of the active pack. Three bundled packs implement the three mockups. SQLite persistence, playlists, SMTC, audio analysis and the native translucent-window work are not wired yet.
+> **Status: POC — functional local player with a theme manager.** `nyx-core` plays MP3/FLAC/WAV files through miniaudio, reads tags with TagLib and serves state and commands on `\\.\pipe\nyx-core` (contract 0.2). `nyx-host` connects to it, validates theme packs, compiles them to QML and renders them, with hot reload of the active pack. Four bundled packs take the mockups at face value as shaped windows — boombox, crystal bloom, aether relic and a sideways rocket — built from polygons, glows, particles, aurora ribbons and wireframe waves. SQLite persistence, playlists, SMTC and audio analysis are not wired yet; the shaped windows are a first pass on the Qt window mask (`window.shape`) rather than the native Win32 hit-testing work. Both executables and the host window carry the Nyx icon (`assets/icon/`).
 
 ---
 
@@ -72,8 +72,9 @@ Exploratory concept images, not specifications — they exist to show the range 
 CMakeLists.txt            top-level build; core always, host when Qt 6 is found; fetches TagLib
 CMakePresets.json         windows-debug / windows-release (Ninja, MSVC x64)
 docs/mockups/             the three concept images above
+assets/icon/              Nyx app icon (nyx.png master, multi-size nyx.ico, nyx.rc.in resource)
 third_party/miniaudio/    vendored miniaudio 0.11.26 (single header, public domain / MIT-0)
-themes/                   bundled theme packs (retro-deck, holo-bloom, ecosystem)
+themes/                   bundled theme packs (retro-deck, holo-bloom, ecosystem, starship)
 src/
   api/nyx_api.h           shared contract 0.2: NDJSON messages, commands, state names
   api/nyx_theme.h         theme contract api 1.0: pack layout, document schema, primitives
@@ -89,7 +90,8 @@ src/
     themecatalog.h/.cpp   the component/field/command catalogue themes bind against
     themebridge.h/.cpp    runtime bridge behind the generated QML (models, commands, availability)
     qml/Nyx*.qml          standard-tier primitives (rect, group, text, image, ring,
-                          dial, slider, spectrum, list)
+                          dial, slider, spectrum, list, polygon, glow, particles,
+                          aurora, wave, part)
     qml/FallbackSurface.qml, FallbackSlot.qml  built-in surface and slot dock
 ```
 
@@ -132,18 +134,20 @@ build\debug\nyx-host.exe --theme themes\retro-deck
 build\debug\nyx-host.exe --screenshot shot.png --screenshot-delay 2000 --theme themes\holo-bloom
 ```
 
-Bundled packs, mirroring the three mockups above:
+Bundled packs — each one a shaped window that takes its motif at face value:
 
 <table>
   <tr>
-    <td><img src="themes/retro-deck/assets/preview.png" alt="Retro-Futurist Deck theme" width="330"></td>
-    <td><img src="themes/holo-bloom/assets/preview.png" alt="Holo Bloom theme" width="330"></td>
-    <td><img src="themes/ecosystem/assets/preview.png" alt="Theme Ecosystem theme" width="330"></td>
+    <td><img src="themes/retro-deck/assets/preview.png" alt="Retro-Futurist Deck theme" width="245"></td>
+    <td><img src="themes/holo-bloom/assets/preview.png" alt="Holo Bloom theme" width="245"></td>
+    <td><img src="themes/ecosystem/assets/preview.png" alt="Theme Ecosystem theme" width="245"></td>
+    <td><img src="themes/starship/assets/preview.png" alt="Starfarer theme" width="245"></td>
   </tr>
   <tr>
-    <td><b>Retro-Futurist Deck</b> (<code>nyx.retro-deck</code>) — bronze cassette deck with VU rings, spinning reels, spinning disc, master dial and queue.</td>
-    <td><b>Holo Bloom</b> (<code>nyx.holo-bloom</code>) — navy glass panels, neon gradient sliders, a centre bloom, EQ sliders and a queue (library slot declared absent).</td>
-    <td><b>Theme Ecosystem</b> (<code>nyx.ecosystem</code>) — indigo deck in a chrome frame, pack cards and a diagram drawn by a <code>part</code> document.</td>
+    <td><b>Retro-Futurist Deck</b> (<code>nyx.retro-deck</code>) — the app itself is a boombox: antenna, carry handle, knobs, grips and feet carved by the window mask, with backlit VU meters, a dual-reel cassette, spinning woofers, rising embers, transport keys and an amber master dial.</td>
+    <td><b>Holo Bloom</b> (<code>nyx.holo-bloom</code>) — a crystal blossom carved from the window: petal lobes, an orbital halo ring and floating shards around a glass shell with aurora ribbons, drifting motes, a spinning eight-petal bloom, wireframe mesh and tri-band EQ.</td>
+    <td><b>Theme Ecosystem</b> (<code>nyx.ecosystem</code>) — an aether relic: chrome-violet shell with crest, horn and tail shards bridged to a wing of pack cards and a diagram drawn by a <code>part</code> document, over aurora and spores.</td>
+    <td><b>Starfarer</b> (<code>nyx.starship</code>) — the app is a sideways rocket: steel hull, orange fins, bubble canopy and twin engine bells carved by the window mask. Flickering exhaust plumes and embers fire out of the back (faster with volume); the compartments are a reactor bay (volume core dial, mute, capacitors), bridge (observation deck with drifting stars, sensor wave, trajectory scrubber, flight keys) and cargo bay (queue manifest).</td>
   </tr>
 </table>
 
@@ -151,11 +155,12 @@ A pack is a directory (or extracted `.nyx` ZIP) holding `manifest.json`, `interf
 
 - **Slots:** `transport`, `volume`, `seek`, `queue`, `library`, `window`. Each is mapped to element ids by the theme, marked `"absent"` on purpose, or filled by the built-in fallback dock (noted in the report).
 - **Bindings:** `{"component", "field"}` with optional `lookup` or `scale`; `{"item", "field"}` inside a list template. `when` swaps properties when a component is unavailable (`analysis` and `playlists` are currently unavailable, so spectra fall back to idle bars).
-- **Controls:** rect, group, text, image, ring, dial, slider, spectrum, list and part, compiled to the `Nyx.Host` QML primitives and wired to `themebridge`. Colours, gradients, `animation` presets (`spin`, `pulse`, `breathe`, `flicker`) and events (`click`, `press`, `release`, `drag` for `window.move`) stay inside the same document.
+- **Controls:** rect, group, text, image, ring, dial, slider, spectrum, list, polygon, glow, particles, aurora, wave and part, compiled to the `Nyx.Host` QML primitives and wired to `themebridge`. Colours, gradients, `animation` presets (`spin`, `pulse`, `breathe`, `flicker`) and events (`click`, `press`, `release`, `drag` for `window.move`) stay inside the same document.
+- **Window shape:** `window.shape` lists `rect` (optional `radius`), `ellipse` and `polygon` pieces; each is added to the window region unless `"op": "subtract"` removes it. With `"transparent": true` a pack takes a WinAmp-style non-rectangular silhouette, input outside the region is ignored, and `--screenshot` applies the same mask to the PNG's alpha channel.
 - **Hot reload:** while running without `--no-watch`, saving any file of the active pack re-validates and rebuilds it; an invalid save is rejected with the located error and the previous theme stays on screen.
 - **Generated QML:** each build is written to `%LOCALAPPDATA%/Nyx/Nyx/cache/generated/<id>.<generation>.qml` and fed to the QML engine with that file as its base URL, so reports and error locations point at something you can open.
 
-Themes mirror the mockups at mockup fidelity; within the current catalogue `analysis.spectrum` is unavailable, the `playlists` component and several catalogue commands (queue repeat/shuffle/reorder, library search, window opacity/resize/shape, source switching) are declared but not yet served by the core. State and library live only in memory in `nyx-core`.
+Themes take the mockups at face value as shaped windows; within the current catalogue `analysis.spectrum` is unavailable, the `playlists` component and several catalogue commands (queue repeat/shuffle/reorder, library search, window opacity/resize, source switching) are declared but not yet served by the core. State and library live only in memory in `nyx-core`.
 
 ## Roadmap
 

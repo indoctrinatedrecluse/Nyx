@@ -1,0 +1,5 @@
+// Windows executable icon resource. Configured by CMake with NYX_ICON_ICO set
+// to assets/icon/nyx.ico so both nyx-host and nyx-core carry the Nyx icon.
+#include <winver.h>
+
+IDI_ICON1 ICON "@NYX_ICON_ICO@"

@@ -20,7 +20,13 @@
 //     "api": "1.0",
 //     "document": "main",
 //     "window": { "size": [1100, 640], "title": "My Deck", "frameless": true,
-//                 "transparent": true, "background": "#0f141b" },
+//                 "transparent": true, "background": "#0f141b",
+//                 "shape": [
+//                   { "type": "rect", "x": 40, "y": 80, "w": 1020, "h": 520, "radius": 40 },
+//                   { "type": "ellipse", "x": 280, "y": 20, "w": 540, "h": 180 },
+//                   { "type": "polygon", "op": "subtract",
+//                     "points": [[460, 90], [640, 90], [640, 160], [460, 160]] }
+//                 ] },
 //     "slots": { "library": "absent",
 //                "transport": ["btn.prev", "btn.play", "btn.next"] },
 //     "elements": [
@@ -41,10 +47,21 @@
 // Every element outside a list template needs a unique "element" id
 // (letters, digits, dot, dash, underscore). Boxes use x/y/w/h; "rotation" and
 // "scale" apply to box types and "opacity"/"visible" to all types. Colours
-// are plain "#rrggbb" strings (or "transparent"); groups and rects accept a
-// linear gradient { "angle": 0 | 90, "stops": [[pos, color], ...] } (0 is
-// top-to-bottom, 90 is left-to-right, two to four stops). The window
+// are plain "#rrggbb" strings (or "transparent"); groups, rects and polygons
+// accept a linear gradient { "angle": 0 | 90, "stops": [[pos, color], ...] }
+// (0 is top-to-bottom, 90 is left-to-right, two to four stops). The window
 // background is a single colour.
+//
+// Shaped windows: "transparent": true makes the window background alpha
+// transparent, and "shape" optionally declares the silhouette the operating
+// system keeps for the window (WinAmp-style non-rectangular skins). A shape
+// list is applied in order: each piece is added to the window region unless
+// "op" is "subtract". Pieces are "rect" (x, y, w, h, optional radius),
+// "ellipse" (x, y, w, h) or "polygon" (points: [[x, y], ...], three or more,
+// in window pixels). The theme draws the artwork inside the same silhouette;
+// pixels outside the region are clipped and receive no input. A soft aura
+// around the artwork is possible by adding a larger backing ellipse to the
+// shape and painting a low-opacity glow there.
 //
 // Bindings name a component and a field from the catalogue in section 3.1 of
 // the brief; the host resolves every one at load time. Optional "scale"
@@ -61,18 +78,18 @@
 // of an unavailable component is replaced by a neutral constant and noted in
 // the load report.
 //
-// "on" maps discrete events (click, press, release, drag; rect, text, image
-// and group only) to catalogue commands. "drag" only accepts window.move and
-// cannot be combined with "press". Slider and dial fire their "command" when
-// released, or while dragging with "live": true. Argument values may be
-// literals or tokens: "@invert" (logical not of the owning component's
-// boolean field of the same name, e.g. volume.setMuted), "@index" (list row
-// index) and "@item.<field>" (list row field). The current control value is
-// never passed as a token; it travels with the control's own command.
+// "on" maps discrete events (click, press, release, drag; rect, text, image,
+// group and polygon only) to catalogue commands. "drag" only accepts
+// window.move and cannot be combined with "press". Slider and dial fire their
+// "command" when released, or while dragging with "live": true. Argument
+// values may be literals or tokens: "@invert" (logical not of the owning
+// component's boolean field of the same name, e.g. volume.setMuted), "@index"
+// (list row index) and "@item.<field>" (list row field). The current control
+// value is never passed as a token; it travels with the control's own command.
 //
-// "animation" names a looping preset driven on rect, text, image, group, ring
-// and dial: spin (rotation), pulse or flicker (opacity), breathe (scale);
-// "animationMs" sets one period.
+// "animation" names a looping preset driven on rect, text, image, group,
+// ring, dial, polygon and glow: spin (rotation), pulse or flicker (opacity),
+// breathe (scale); "animationMs" sets one period.
 //
 // Slots (transport, volume, seek, queue, library, window) are the operations a
 // user must always reach. A slot mapped to element ids is filled by the theme.
@@ -101,23 +118,36 @@ inline constexpr const char* kSlotWindow = "window";
 
 // Standard-tier primitives (the whole vocabulary; anything else is a load
 // error rather than a silent extension point).
-//   group    container: children[], fill or gradient, radius, stroke, borderWidth, clip
-//   rect     box: fill or gradient, radius, stroke, borderWidth
-//   text     label: text, size, color, weight, family, align, valign, elide,
-//            letterSpacing, format ("time" renders a numeric duration as
-//            m:ss, or h:mm:ss past an hour)
-//   image    asset: src (under assets/), fit
-//   slider   linear control: min/max/value bindings, command, orientation,
-//            track, fill or gradient, thumb
-//   ring     circular gauge: value binding, startAngle, sweep, thickness,
-//            color, track, cap
-//   dial     rotary control: ring plus vertical drag, command, live, smooth
-//   spectrum bar visualiser: bars, gap, color, idle; values binding
-//            (analysis.spectrum) or idle motion
-//   list     repeating rows: rowHeight, items binding, template (one element)
-//   part     include another interface/*.theme document at x/y/w/h
+//   group     container: children[], fill or gradient, radius, stroke,
+//             borderWidth, clip
+//   rect      box: fill or gradient, radius, stroke, borderWidth
+//   polygon   free shape: points ([[x, y], ...] in element pixels), fill or
+//             gradient, stroke, borderWidth; clickable like a rect
+//   text      label: text, size, color, weight, italic, family, align,
+//             valign, elide, letterSpacing, format ("time" renders a numeric
+//             duration as m:ss, or h:mm:ss past an hour)
+//   image     asset: src (under assets/), fit
+//   slider    linear control: min/max/value bindings, command, orientation,
+//             track, fill or gradient, thumb
+//   ring      circular gauge: value binding, startAngle, sweep, thickness,
+//             color, track, cap
+//   dial      rotary control: ring plus vertical drag, command, live, smooth
+//   spectrum  bar visualiser: bars, gap, color, idle; values binding
+//             (analysis.spectrum) or idle motion
+//   list      repeating rows: rowHeight, items binding, template (one element)
+//   part      include another interface/*.theme document at x/y/w/h
+//   glow      soft radial light: color, intensity (0..1); fade to transparent
+//             at the box edge, animatable (pulse, flicker, breathe)
+//   particles drifting motes: count, colors (1..4), sizeMin, sizeMax, speed
+//             (px/s, bindable), direction (up, down, left, right), twinkle,
+//             glow, seed; wraps around the box forever
+//   aurora    flowing light ribbons: colors (2..4), bands, speed (bindable),
+//             amplitude (0..1 of height, bindable)
+//   wave      wireframe terrain mesh: color, colorTop, rows, amplitude (0..1
+//             of height, bindable), speed (bindable), frequency, wire
 inline constexpr const char* kTypeGroup = "group";
 inline constexpr const char* kTypeRect = "rect";
+inline constexpr const char* kTypePolygon = "polygon";
 inline constexpr const char* kTypeText = "text";
 inline constexpr const char* kTypeImage = "image";
 inline constexpr const char* kTypeSlider = "slider";
@@ -126,5 +156,9 @@ inline constexpr const char* kTypeDial = "dial";
 inline constexpr const char* kTypeSpectrum = "spectrum";
 inline constexpr const char* kTypeList = "list";
 inline constexpr const char* kTypePart = "part";
+inline constexpr const char* kTypeGlow = "glow";
+inline constexpr const char* kTypeParticles = "particles";
+inline constexpr const char* kTypeAurora = "aurora";
+inline constexpr const char* kTypeWave = "wave";
 
 }  // namespace nyx::theme_api

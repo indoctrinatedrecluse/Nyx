@@ -4,10 +4,10 @@
   "elements": [
     {
       "type": "group",
-      "x": 32,
-      "y": 32,
-      "w": 368,
-      "h": 86,
+      "x": 20,
+      "y": 10,
+      "w": 356,
+      "h": 96,
       "element": "dia.iface",
       "gradient": {
         "angle": 0,
@@ -23,15 +23,15 @@
         ]
       },
       "radius": 20,
-      "stroke": "#4aa8ff",
+      "stroke": "#6ab8ff",
       "borderWidth": 2,
       "children": [
         {
           "type": "text",
-          "x": 16,
-          "y": 18,
-          "w": 336,
-          "h": 24,
+          "x": 14,
+          "y": 14,
+          "w": 328,
+          "h": 26,
           "text": "INTERFACE",
           "color": "#bfe6ff",
           "size": 15,
@@ -39,43 +39,70 @@
           "family": "Bahnschrift",
           "align": "center",
           "letterSpacing": 3,
-          "element": "auto.49"
+          "element": "auto.35"
         },
         {
           "type": "text",
-          "x": 16,
+          "x": 14,
           "y": 44,
-          "w": 336,
+          "w": 328,
           "h": 16,
-          "text": "QML HOST  /  WIDGETS  /  HOT RELOAD",
+          "text": "QML HOST · WIDGETS · HOT RELOAD",
           "color": "#7fb2e8",
-          "size": 9,
+          "size": 8.5,
+          "weight": 600,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 2,
-          "element": "auto.50"
+          "letterSpacing": 1.5,
+          "element": "auto.36"
         }
       ]
     },
     {
-      "type": "text",
-      "x": 176,
-      "y": 122,
-      "w": 80,
-      "h": 26,
+      "type": "polygon",
+      "x": 166,
+      "y": 108,
+      "w": 44,
+      "h": 38,
+      "points": [
+        [
+          12,
+          4
+        ],
+        [
+          32,
+          4
+        ],
+        [
+          32,
+          16
+        ],
+        [
+          40,
+          16
+        ],
+        [
+          22,
+          34
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          12,
+          16
+        ]
+      ],
       "element": "dia.arrow1",
-      "text": "↕",
-      "color": "#8fd8ff",
-      "size": 16,
-      "family": "Segoe UI Symbol",
-      "align": "center"
+      "fill": "#8fd8ff"
     },
     {
       "type": "group",
-      "x": 32,
-      "y": 154,
-      "w": 368,
-      "h": 86,
+      "x": 20,
+      "y": 148,
+      "w": 356,
+      "h": 96,
       "element": "dia.runtime",
       "gradient": {
         "angle": 0,
@@ -96,54 +123,81 @@
       "children": [
         {
           "type": "text",
-          "x": 16,
-          "y": 18,
-          "w": 336,
-          "h": 24,
+          "x": 14,
+          "y": 14,
+          "w": 328,
+          "h": 26,
           "text": "THEME RUNTIME",
-          "color": "#c8ffee",
+          "color": "#c8ffe8",
           "size": 15,
           "weight": 700,
           "family": "Bahnschrift",
           "align": "center",
           "letterSpacing": 3,
-          "element": "auto.51"
+          "element": "auto.37"
         },
         {
           "type": "text",
-          "x": 16,
+          "x": 14,
           "y": 44,
-          "w": 336,
+          "w": 328,
           "h": 16,
-          "text": "PACKS  /  CONTRACT  /  SLOTS",
-          "color": "#7fdcc0",
-          "size": 9,
+          "text": "PACKS · CONTRACT · SLOTS",
+          "color": "#7fe8c8",
+          "size": 8.5,
+          "weight": 600,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 2,
-          "element": "auto.52"
+          "letterSpacing": 1.5,
+          "element": "auto.38"
         }
       ]
     },
     {
-      "type": "text",
-      "x": 176,
-      "y": 244,
-      "w": 80,
-      "h": 26,
+      "type": "polygon",
+      "x": 166,
+      "y": 248,
+      "w": 44,
+      "h": 38,
+      "points": [
+        [
+          12,
+          4
+        ],
+        [
+          32,
+          4
+        ],
+        [
+          32,
+          16
+        ],
+        [
+          40,
+          16
+        ],
+        [
+          22,
+          34
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          12,
+          16
+        ]
+      ],
       "element": "dia.arrow2",
-      "text": "↕",
-      "color": "#8fffe0",
-      "size": 16,
-      "family": "Segoe UI Symbol",
-      "align": "center"
+      "fill": "#8fffe0"
     },
     {
       "type": "group",
-      "x": 32,
-      "y": 276,
-      "w": 368,
-      "h": 86,
+      "x": 20,
+      "y": 288,
+      "w": 356,
+      "h": 96,
       "element": "dia.media",
       "gradient": {
         "angle": 0,
@@ -164,32 +218,33 @@
       "children": [
         {
           "type": "text",
-          "x": 16,
-          "y": 18,
-          "w": 336,
-          "h": 24,
+          "x": 14,
+          "y": 14,
+          "w": 328,
+          "h": 26,
           "text": "MEDIA SERVICES",
-          "color": "#e2d4ff",
+          "color": "#e6d8ff",
           "size": 15,
           "weight": 700,
           "family": "Bahnschrift",
           "align": "center",
           "letterSpacing": 3,
-          "element": "auto.53"
+          "element": "auto.39"
         },
         {
           "type": "text",
-          "x": 16,
+          "x": 14,
           "y": 44,
-          "w": 336,
+          "w": 328,
           "h": 16,
-          "text": "NYX-CORE  /  PIPE  /  LIBRARY",
-          "color": "#b8a0f0",
-          "size": 9,
+          "text": "NYX-CORE · PIPE · LIBRARY",
+          "color": "#c0a8f0",
+          "size": 8.5,
+          "weight": 600,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 2,
-          "element": "auto.54"
+          "letterSpacing": 1.5,
+          "element": "auto.40"
         }
       ]
     }

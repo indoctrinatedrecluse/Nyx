@@ -8,8 +8,9 @@ Item {
 
     property string text: ""
     property color textColor: "#ffffff"
-    property int size: 14
+    property real size: 14
     property int weight: 400
+    property bool italic: false
     property string family: ""
     property real letterSpacing: 0
     property int align: Text.AlignLeft
@@ -29,6 +30,7 @@ Item {
         color: root.textColor
         font.pixelSize: Math.max(1, Math.round(root.size))
         font.weight: root.weight
+        font.italic: root.italic
         font.family: root.family.length > 0 ? root.family : Qt.application.font.family
         font.letterSpacing: root.letterSpacing
         horizontalAlignment: root.align

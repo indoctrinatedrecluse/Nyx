@@ -53,6 +53,7 @@ struct Report {
     int bindings = 0;
     int commands = 0;
     int parts = 0;
+    int shapePieces = 0;
     qint64 buildMs = 0;
 
     QString summary() const;

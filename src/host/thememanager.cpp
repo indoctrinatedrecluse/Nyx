@@ -10,8 +10,12 @@
 #include <QQmlError>
 #include <QQuickWindow>
 #include <QSet>
+#include <QPainterPath>
+#include <QPolygon>
+#include <QRegion>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QVariant>
 
 namespace {
 
@@ -235,6 +239,50 @@ bool ThemeManager::load(const Entry& entry)
         return false;
     }
     window->hide();
+
+    // Optional window mask: when the pack declares window.shape, build a
+    // QRegion from its pieces and apply it so the window takes the theme's
+    // silhouette (and ignores input outside it).
+    if (const QVariant shapeVar = window->property("__shape"); shapeVar.isValid() && !shapeVar.isNull()) {
+        const QVariantList pieces = shapeVar.toList();
+        QRegion region;
+        for (const QVariant& entry : pieces) {
+            const QVariantMap piece = entry.toMap();
+            const QString op = piece.value(QStringLiteral("op"), QStringLiteral("add")).toString();
+            const QString type = piece.value(QStringLiteral("type"), QStringLiteral("rect")).toString();
+            QRegion part;
+            if (type == QLatin1String("rect")) {
+                const QRectF rect(piece.value(QStringLiteral("x")).toDouble(), piece.value(QStringLiteral("y")).toDouble(),
+                                  piece.value(QStringLiteral("w")).toDouble(), piece.value(QStringLiteral("h")).toDouble());
+                const double radius = piece.value(QStringLiteral("radius"), 0.0).toDouble();
+                if (radius > 0) {
+                    QPainterPath path;
+                    path.addRoundedRect(rect, radius, radius);
+                    part = QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill);
+                } else {
+                    part = QRegion(rect.toAlignedRect());
+                }
+            } else if (type == QLatin1String("ellipse")) {
+                QPainterPath path;
+                path.addEllipse(QRectF(piece.value(QStringLiteral("x")).toDouble(), piece.value(QStringLiteral("y")).toDouble(),
+                                       piece.value(QStringLiteral("w")).toDouble(), piece.value(QStringLiteral("h")).toDouble()));
+                part = QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill);
+            } else if (type == QLatin1String("polygon")) {
+                QPolygon polygon;
+                const QVariantList points = piece.value(QStringLiteral("points")).toList();
+                for (const QVariant& pt : points) {
+                    const QVariantList pair = pt.toList();
+                    if (pair.size() == 2)
+                        polygon << QPoint(qRound(pair.at(0).toDouble()), qRound(pair.at(1).toDouble()));
+                }
+                if (polygon.size() >= 3) part = QRegion(polygon, Qt::WindingFill);
+            }
+            if (part.isEmpty()) continue;
+            if (op == QLatin1String("subtract")) region -= part;
+            else region += part;
+        }
+        if (!region.isEmpty()) window->setMask(region);
+    }
 
     lastReport_.generatedPath = QDir::toNativeSeparators(qmlPath);
     const QPointer<QQuickWindow> previous = currentTheme_;

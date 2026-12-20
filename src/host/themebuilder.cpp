@@ -40,6 +40,8 @@ QString Report::summary() const
         lines << QStringLiteral("  documents: %1").arg(documents.join(QStringLiteral(", ")));
     lines << QStringLiteral("  elements: %1, bindings: %2, commands: %3, parts: %4")
                  .arg(elements).arg(bindings).arg(commands).arg(parts);
+    if (shapePieces > 0)
+        lines << QStringLiteral("  window shape: %1 region pieces").arg(shapePieces);
     lines << QStringLiteral("  slots filled: %1 | absent: %2 | substituted: %3")
                  .arg(filledSlots.isEmpty() ? QStringLiteral("none") : filledSlots.join(QStringLiteral(", ")),
                       absentSlots.isEmpty() ? QStringLiteral("none") : absentSlots.join(QStringLiteral(", ")),
@@ -440,6 +442,16 @@ bool findTarget(const QString& type, const QString& target, TargetSpec* spec)
         {"slider", "min", "min", TargetKind::Number},
         {"spectrum", "values", "values", TargetKind::List},
         {"list", "items", "items", TargetKind::List},
+        {"polygon", "fill", "fill", TargetKind::Color},
+        {"polygon", "stroke", "strokeColor", TargetKind::Color},
+        {"glow", "color", "tint", TargetKind::Color},
+        {"glow", "intensity", "intensity", TargetKind::Number},
+        {"particles", "speed", "speed", TargetKind::Number},
+        {"aurora", "speed", "speed", TargetKind::Number},
+        {"aurora", "amplitude", "amplitude", TargetKind::Number},
+        {"wave", "color", "waveColor", TargetKind::Color},
+        {"wave", "speed", "speed", TargetKind::Number},
+        {"wave", "amplitude", "amplitude", TargetKind::Number},
     };
     for (const Row& row : rows) {
         if (type == QLatin1String(row.type) && target == QLatin1String(row.target)) {
@@ -449,7 +461,10 @@ bool findTarget(const QString& type, const QString& target, TargetSpec* spec)
         }
     }
     const bool box = type == QLatin1String("rect") || type == QLatin1String("text")
-        || type == QLatin1String("image") || type == QLatin1String("group") || type == QLatin1String("ring");
+        || type == QLatin1String("image") || type == QLatin1String("group") || type == QLatin1String("ring")
+        || type == QLatin1String("polygon") || type == QLatin1String("glow")
+        || type == QLatin1String("particles") || type == QLatin1String("aurora")
+        || type == QLatin1String("wave");
     const bool plain = box || type == QLatin1String("dial") || type == QLatin1String("slider")
         || type == QLatin1String("spectrum") || type == QLatin1String("list");
     if (plain && target == QLatin1String("opacity")) { spec->qmlProp = QStringLiteral("opacity"); spec->kind = TargetKind::Number; return true; }
@@ -503,7 +518,10 @@ bool isKnownType(const QString& type)
         || type == QLatin1String(theme_api::kTypeText) || type == QLatin1String(theme_api::kTypeImage)
         || type == QLatin1String(theme_api::kTypeSlider) || type == QLatin1String(theme_api::kTypeRing)
         || type == QLatin1String(theme_api::kTypeDial) || type == QLatin1String(theme_api::kTypeSpectrum)
-        || type == QLatin1String(theme_api::kTypeList) || type == QLatin1String(theme_api::kTypePart);
+        || type == QLatin1String(theme_api::kTypeList) || type == QLatin1String(theme_api::kTypePart)
+        || type == QLatin1String(theme_api::kTypePolygon) || type == QLatin1String(theme_api::kTypeGlow)
+        || type == QLatin1String(theme_api::kTypeParticles) || type == QLatin1String(theme_api::kTypeAurora)
+        || type == QLatin1String(theme_api::kTypeWave);
 }
 
 const char* kOriginMap[][2] = {
@@ -573,6 +591,7 @@ private:
     bool windowFrameless_ = true;
     bool windowTransparent_ = false;
     QString windowBackground_ = QStringLiteral("#0d1116");
+    QString windowShapeQml_;
 };
 
 Builder::Builder(const QString& packDir, const Manifest& manifest)
@@ -1008,7 +1027,8 @@ bool Builder::emitEvents(const QJsonObject& el, const QString& type, const ElemC
     if (!el.contains(QStringLiteral("on"))) return true;
     const int line = findKeyLine(raw, QStringLiteral("on"));
     const bool canInteract = type == QLatin1String("rect") || type == QLatin1String("text")
-        || type == QLatin1String("image") || type == QLatin1String("group");
+        || type == QLatin1String("image") || type == QLatin1String("group")
+        || type == QLatin1String("polygon");
     if (!canInteract) {
         error(file, line, where + QStringLiteral(".on"),
               QStringLiteral("type \"%1\" has no click events; slider and dial take a \"command\" property instead").arg(type));
@@ -1066,7 +1086,9 @@ bool Builder::emitAnimations(const QJsonObject& el, const QString& type, const Q
 {
     if (!el.contains(QStringLiteral("animation"))) return true;
     const bool allowed = type == QLatin1String("rect") || type == QLatin1String("text") || type == QLatin1String("image")
-        || type == QLatin1String("group") || type == QLatin1String("ring") || type == QLatin1String("dial");
+        || type == QLatin1String("group") || type == QLatin1String("ring") || type == QLatin1String("dial")
+        || type == QLatin1String("polygon") || type == QLatin1String("glow") || type == QLatin1String("particles")
+        || type == QLatin1String("aurora") || type == QLatin1String("wave");
     if (!allowed) {
         error(file, findKeyLine(raw, QStringLiteral("animation")), where + QStringLiteral(".animation"),
               QStringLiteral("animations are not supported on type \"%1\"").arg(type));
@@ -1158,7 +1180,9 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
     bool ok = true;
     const bool templ = ctx.inTemplate;
     const bool box = type == QLatin1String("rect") || type == QLatin1String("text") || type == QLatin1String("image")
-        || type == QLatin1String("group") || type == QLatin1String("ring");
+        || type == QLatin1String("group") || type == QLatin1String("ring") || type == QLatin1String("polygon")
+        || type == QLatin1String("glow") || type == QLatin1String("particles")
+        || type == QLatin1String("aurora") || type == QLatin1String("wave");
     const bool smoothable = box || type == QLatin1String("dial");
     const int typeLine = findKeyLine(raw, QStringLiteral("type"));
 
@@ -1257,6 +1281,11 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         : type == QLatin1String("dial") ? QStringLiteral("NyxDial")
         : type == QLatin1String("slider") ? QStringLiteral("NyxSlider")
         : type == QLatin1String("spectrum") ? QStringLiteral("NyxSpectrum")
+        : type == QLatin1String("polygon") ? QStringLiteral("NyxPolygon")
+        : type == QLatin1String("glow") ? QStringLiteral("NyxGlow")
+        : type == QLatin1String("particles") ? QStringLiteral("NyxParticles")
+        : type == QLatin1String("aurora") ? QStringLiteral("NyxAurora")
+        : type == QLatin1String("wave") ? QStringLiteral("NyxWave")
         : QStringLiteral("NyxList");
 
     emitLine(sink, indent, qmlType + QStringLiteral(" {"));
@@ -1276,6 +1305,29 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
     if (smoothable) line(QStringLiteral("smoothMs: ") + QString::number(qRound(smooth)));
 
     QString childSink;
+
+    // Reads an optional array of 1..6 colour strings (particle, ribbon lists).
+    auto colourList = [&](const QString& key, int minCount, int maxCount, QStringList* out, bool* given) -> bool {
+        *out = QStringList();
+        *given = el.contains(key);
+        if (!*given) return true;
+        const QJsonValue v = el.value(key);
+        const QJsonArray arr = v.toArray();
+        if (!v.isArray() || arr.size() < minCount || arr.size() > maxCount) {
+            error(file, findKeyLine(raw, key), where + QLatin1Char('.') + key,
+                  QStringLiteral("needs %1 to %2 colour strings").arg(minCount).arg(maxCount));
+            return false;
+        }
+        for (const QJsonValue& entry : arr) {
+            if (!entry.isString() || !isColor(entry.toString())) {
+                error(file, findKeyLine(raw, key), where + QLatin1Char('.') + key,
+                      QStringLiteral("entries must be colour strings like #8ff7ff"));
+                return false;
+            }
+            out->append(entry.toString());
+        }
+        return true;
+    };
 
     if (type == QLatin1String("rect")) {
         conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("fill"), file, raw, where);
@@ -1306,7 +1358,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         conflict(el, bounds, QStringLiteral("color"), QStringLiteral("color"), file, raw, where);
         QString textStatic, color = QStringLiteral("#ffffff"), family, align = QStringLiteral("left"), valign = QStringLiteral("center");
         double size = 14, weight = 400, letterSpacing = 0;
-        bool elide = false;
+        bool elide = false, italic = false;
         if (!bound(QStringLiteral("text"))) ok &= str(el, QStringLiteral("text"), QString(), &textStatic, file, raw, where);
         if (!bound(QStringLiteral("color"))) ok &= colour(el, QStringLiteral("color"), QStringLiteral("#ffffff"), &color, file, raw, where);
         ok &= num(el, QStringLiteral("size"), 14, &size, file, raw, where);
@@ -1316,6 +1368,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         ok &= str(el, QStringLiteral("align"), QStringLiteral("left"), &align, file, raw, where);
         ok &= str(el, QStringLiteral("valign"), QStringLiteral("center"), &valign, file, raw, where);
         ok &= flag(el, QStringLiteral("elide"), false, &elide, file, raw, where);
+        ok &= flag(el, QStringLiteral("italic"), false, &italic, file, raw, where);
         const QString halign = align == QLatin1String("left") ? QStringLiteral("Text.AlignLeft")
             : align == QLatin1String("center") ? QStringLiteral("Text.AlignHCenter")
             : align == QLatin1String("right") ? QStringLiteral("Text.AlignRight") : QString();
@@ -1333,6 +1386,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         line(QStringLiteral("align: ") + (halign.isEmpty() ? QStringLiteral("Text.AlignLeft") : halign));
         line(QStringLiteral("valign: ") + (vqml.isEmpty() ? QStringLiteral("Text.AlignVCenter") : vqml));
         line(QStringLiteral("elide: ") + (elide ? QStringLiteral("true") : QStringLiteral("false")));
+        line(QStringLiteral("italic: ") + (italic ? QStringLiteral("true") : QStringLiteral("false")));
     } else if (type == QLatin1String("image")) {
         QString src, fit = QStringLiteral("contain");
         ok &= str(el, QStringLiteral("src"), QString(), &src, file, raw, where);
@@ -1355,6 +1409,48 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
             : fit == QLatin1String("cover") ? QStringLiteral("Image.PreserveAspectCrop") : QString();
         if (mode.isEmpty()) { error(file, findKeyLine(raw, QStringLiteral("fit")), where + QStringLiteral(".fit"), QStringLiteral("must be fill, contain or cover")); ok = false; }
         line(QStringLiteral("fillMode: ") + (mode.isEmpty() ? QStringLiteral("Image.PreserveAspectFit") : mode));
+    } else if (type == QLatin1String("polygon")) {
+        conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("fill"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("gradient"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("stroke"), QStringLiteral("stroke"), file, raw, where);
+        const QJsonValue ptsValue = el.value(QStringLiteral("points"));
+        QStringList pointPairs;
+        if (!ptsValue.isArray() || ptsValue.toArray().size() < 3) {
+            error(file, findKeyLine(raw, QStringLiteral("points")), where + QStringLiteral(".points"),
+                  QStringLiteral("polygon needs \"points\": [[x, y], ...] with at least three points"));
+            ok = false;
+        } else {
+            for (const QJsonValue& p : ptsValue.toArray()) {
+                const QJsonArray pair = p.toArray();
+                if (!p.isArray() || pair.size() != 2 || !pair.at(0).isDouble() || !pair.at(1).isDouble()) {
+                    error(file, findKeyLine(raw, QStringLiteral("points")), where + QStringLiteral(".points"),
+                          QStringLiteral("each point must be [x, y] in element pixels"));
+                    ok = false;
+                    pointPairs.clear();
+                    break;
+                }
+                pointPairs << QStringLiteral("[%1, %2]").arg(qmlNumber(pair.at(0).toDouble()), qmlNumber(pair.at(1).toDouble()));
+            }
+        }
+        QString fill = QStringLiteral("#ffffff"), stops;
+        bool horizontal = false;
+        if (!bound(QStringLiteral("fill"))) ok &= colour(el, QStringLiteral("fill"), QStringLiteral("#ffffff"), &fill, file, raw, where);
+        const bool hasGradient = el.contains(QStringLiteral("gradient")) && !bound(QStringLiteral("fill"));
+        if (hasGradient) ok &= gradient(el.value(QStringLiteral("gradient")), &stops, &horizontal, file, raw, where);
+        const bool strokeGiven = el.contains(QStringLiteral("stroke")) || bound(QStringLiteral("stroke")) != nullptr;
+        double borderWidth = 0;
+        ok &= num(el, QStringLiteral("borderWidth"), strokeGiven ? 1 : 0, &borderWidth, file, raw, where);
+        QString stroke = QStringLiteral("transparent");
+        if (!bound(QStringLiteral("stroke"))) ok &= colour(el, QStringLiteral("stroke"), QStringLiteral("transparent"), &stroke, file, raw, where);
+        if (borderWidth < 0) { error(file, findKeyLine(raw, QStringLiteral("borderWidth")), where + QStringLiteral(".borderWidth"), QStringLiteral("must not be negative")); ok = false; }
+        line(QStringLiteral("points: [%1]").arg(pointPairs.join(QStringLiteral(", "))));
+        line(QStringLiteral("fillColor: ") + value(QStringLiteral("fill"), qmlString(fill), bounds));
+        if (hasGradient && !stops.isEmpty()) {
+            line(QStringLiteral("gradientStops: ") + stops);
+            line(QStringLiteral("gradientHorizontal: ") + (horizontal ? QStringLiteral("true") : QStringLiteral("false")));
+        }
+        line(QStringLiteral("strokeColor: ") + value(QStringLiteral("stroke"), qmlString(stroke), bounds));
+        line(QStringLiteral("strokeWidth: ") + qmlNumber(borderWidth));
     } else if (type == QLatin1String("group")) {
         conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("fill"), file, raw, where);
         conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("gradient"), file, raw, where);
@@ -1524,6 +1620,105 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         line(QStringLiteral("color: ") + qmlString(color));
         line(QStringLiteral("barRadius: ") + qmlNumber(barRadius));
         line(QStringLiteral("idle: ") + (idle ? QStringLiteral("true") : QStringLiteral("false")));
+    } else if (type == QLatin1String("glow")) {
+        conflict(el, bounds, QStringLiteral("color"), QStringLiteral("color"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("intensity"), QStringLiteral("intensity"), file, raw, where);
+        QString tint = QStringLiteral("#ffffff");
+        if (!bound(QStringLiteral("color"))) ok &= colour(el, QStringLiteral("color"), QStringLiteral("#ffffff"), &tint, file, raw, where);
+        double intensity = 0.8;
+        ok &= num(el, QStringLiteral("intensity"), 0.8, &intensity, file, raw, where);
+        if (intensity < 0 || intensity > 1) {
+            error(file, findKeyLine(raw, QStringLiteral("intensity")), where + QStringLiteral(".intensity"), QStringLiteral("must be between 0 and 1"));
+            ok = false;
+        }
+        line(QStringLiteral("tint: ") + value(QStringLiteral("color"), qmlString(tint), bounds));
+        line(QStringLiteral("intensity: ") + value(QStringLiteral("intensity"), qmlNumber(intensity), bounds));
+    } else if (type == QLatin1String("particles")) {
+        conflict(el, bounds, QStringLiteral("speed"), QStringLiteral("speed"), file, raw, where);
+        int count = 36, seed = 1;
+        double sizeMin = 1.4, sizeMax = 3.6, speed = 24;
+        bool twinkle = true, halo = true, colorsGiven = false;
+        QString direction = QStringLiteral("up");
+        QStringList colors;
+        ok &= integer(el, QStringLiteral("count"), 36, &count, file, raw, where);
+        if (count < 1 || count > 400) { error(file, findKeyLine(raw, QStringLiteral("count")), where + QStringLiteral(".count"), QStringLiteral("must be between 1 and 400")); ok = false; }
+        ok &= colourList(QStringLiteral("colors"), 1, 4, &colors, &colorsGiven);
+        if (!colorsGiven || colors.isEmpty()) colors << QStringLiteral("#ffffff");
+        ok &= num(el, QStringLiteral("sizeMin"), 1.4, &sizeMin, file, raw, where);
+        ok &= num(el, QStringLiteral("sizeMax"), 3.6, &sizeMax, file, raw, where);
+        if (sizeMin < 0.3 || sizeMax < sizeMin || sizeMax > 48) { error(file, findKeyLine(raw, QStringLiteral("sizeMax")), where + QStringLiteral(".sizeMax"), QStringLiteral("needs 0.3 <= sizeMin <= sizeMax <= 48")); ok = false; }
+        ok &= num(el, QStringLiteral("speed"), 24, &speed, file, raw, where);
+        if (speed < 0) { error(file, findKeyLine(raw, QStringLiteral("speed")), where + QStringLiteral(".speed"), QStringLiteral("must not be negative")); ok = false; }
+        ok &= str(el, QStringLiteral("direction"), QStringLiteral("up"), &direction, file, raw, where);
+        if (direction != QLatin1String("up") && direction != QLatin1String("down") && direction != QLatin1String("left") && direction != QLatin1String("right")) {
+            error(file, findKeyLine(raw, QStringLiteral("direction")), where + QStringLiteral(".direction"), QStringLiteral("must be up, down, left or right"));
+            ok = false;
+        }
+        ok &= flag(el, QStringLiteral("twinkle"), true, &twinkle, file, raw, where);
+        ok &= flag(el, QStringLiteral("glow"), true, &halo, file, raw, where);
+        ok &= integer(el, QStringLiteral("seed"), 1, &seed, file, raw, where);
+        if (seed < 0) { error(file, findKeyLine(raw, QStringLiteral("seed")), where + QStringLiteral(".seed"), QStringLiteral("must not be negative")); ok = false; }
+        QStringList quoted;
+        for (const QString& c : colors) quoted << qmlString(c);
+        line(QStringLiteral("count: ") + QString::number(count));
+        line(QStringLiteral("particleColors: [%1]").arg(quoted.join(QStringLiteral(", "))));
+        line(QStringLiteral("sizeMin: ") + qmlNumber(sizeMin));
+        line(QStringLiteral("sizeMax: ") + qmlNumber(sizeMax));
+        line(QStringLiteral("speed: ") + value(QStringLiteral("speed"), qmlNumber(speed), bounds));
+        line(QStringLiteral("direction: ") + qmlString(direction));
+        line(QStringLiteral("twinkle: ") + (twinkle ? QStringLiteral("true") : QStringLiteral("false")));
+        line(QStringLiteral("halo: ") + (halo ? QStringLiteral("true") : QStringLiteral("false")));
+        line(QStringLiteral("seed: ") + QString::number(seed));
+    } else if (type == QLatin1String("aurora")) {
+        conflict(el, bounds, QStringLiteral("speed"), QStringLiteral("speed"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("amplitude"), QStringLiteral("amplitude"), file, raw, where);
+        bool colorsGiven = false;
+        QStringList colors;
+        ok &= colourList(QStringLiteral("colors"), 2, 4, &colors, &colorsGiven);
+        if (!colorsGiven || colors.size() < 2) colors = QStringList{QStringLiteral("#5ce1e6"), QStringLiteral("#b18cff")};
+        int bands = 3;
+        double speed = 0.35, amplitude = 0.28;
+        ok &= integer(el, QStringLiteral("bands"), 3, &bands, file, raw, where);
+        if (bands < 1 || bands > 8) { error(file, findKeyLine(raw, QStringLiteral("bands")), where + QStringLiteral(".bands"), QStringLiteral("must be between 1 and 8")); ok = false; }
+        ok &= num(el, QStringLiteral("speed"), 0.35, &speed, file, raw, where);
+        ok &= num(el, QStringLiteral("amplitude"), 0.28, &amplitude, file, raw, where);
+        if (speed < 0 || speed > 8) { error(file, findKeyLine(raw, QStringLiteral("speed")), where + QStringLiteral(".speed"), QStringLiteral("must be between 0 and 8")); ok = false; }
+        if (amplitude < 0 || amplitude > 1) { error(file, findKeyLine(raw, QStringLiteral("amplitude")), where + QStringLiteral(".amplitude"), QStringLiteral("must be between 0 and 1")); ok = false; }
+        QStringList quoted;
+        for (const QString& c : colors) quoted << qmlString(c);
+        line(QStringLiteral("ribbonColors: [%1]").arg(quoted.join(QStringLiteral(", "))));
+        line(QStringLiteral("bands: ") + QString::number(bands));
+        line(QStringLiteral("speed: ") + value(QStringLiteral("speed"), qmlNumber(speed), bounds));
+        line(QStringLiteral("amplitude: ") + value(QStringLiteral("amplitude"), qmlNumber(amplitude), bounds));
+    } else if (type == QLatin1String("wave")) {
+        conflict(el, bounds, QStringLiteral("color"), QStringLiteral("color"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("speed"), QStringLiteral("speed"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("amplitude"), QStringLiteral("amplitude"), file, raw, where);
+        int rows = 7;
+        double amplitude = 0.32, speed = 0.55, frequency = 3.0;
+        bool wire = true;
+        QString color = QStringLiteral("#8ff7ff"), colorTop = QStringLiteral("#8ff7ff");
+        ok &= integer(el, QStringLiteral("rows"), 7, &rows, file, raw, where);
+        if (rows < 2 || rows > 16) { error(file, findKeyLine(raw, QStringLiteral("rows")), where + QStringLiteral(".rows"), QStringLiteral("must be between 2 and 16")); ok = false; }
+        ok &= num(el, QStringLiteral("amplitude"), 0.32, &amplitude, file, raw, where);
+        if (amplitude < 0 || amplitude > 1) { error(file, findKeyLine(raw, QStringLiteral("amplitude")), where + QStringLiteral(".amplitude"), QStringLiteral("must be between 0 and 1")); ok = false; }
+        ok &= num(el, QStringLiteral("speed"), 0.55, &speed, file, raw, where);
+        if (speed < 0 || speed > 8) { error(file, findKeyLine(raw, QStringLiteral("speed")), where + QStringLiteral(".speed"), QStringLiteral("must be between 0 and 8")); ok = false; }
+        ok &= num(el, QStringLiteral("frequency"), 3.0, &frequency, file, raw, where);
+        if (frequency < 0.25 || frequency > 16) { error(file, findKeyLine(raw, QStringLiteral("frequency")), where + QStringLiteral(".frequency"), QStringLiteral("must be between 0.25 and 16")); ok = false; }
+        ok &= flag(el, QStringLiteral("wire"), true, &wire, file, raw, where);
+        if (!bound(QStringLiteral("color"))) {
+            ok &= colour(el, QStringLiteral("color"), QStringLiteral("#8ff7ff"), &color, file, raw, where);
+            colorTop = color;
+        }
+        ok &= colour(el, QStringLiteral("colorTop"), colorTop, &colorTop, file, raw, where);
+        line(QStringLiteral("rows: ") + QString::number(rows));
+        line(QStringLiteral("amplitude: ") + value(QStringLiteral("amplitude"), qmlNumber(amplitude), bounds));
+        line(QStringLiteral("speed: ") + value(QStringLiteral("speed"), qmlNumber(speed), bounds));
+        line(QStringLiteral("frequency: ") + qmlNumber(frequency));
+        line(QStringLiteral("wire: ") + (wire ? QStringLiteral("true") : QStringLiteral("false")));
+        line(QStringLiteral("waveColor: ") + value(QStringLiteral("color"), qmlString(color), bounds));
+        line(QStringLiteral("topColor: ") + qmlString(colorTop));
     } else if (type == QLatin1String("list")) {
         conflict(el, bounds, QStringLiteral("items"), QStringLiteral("items"), file, raw, where);
         if (ctx.inTemplate) {
@@ -1639,7 +1834,7 @@ bool Builder::parseElement(const QJsonObject& rawEl, const QString& file, const 
     const QString type = el.value(QStringLiteral("type")).toString();
     if (!isKnownType(type)) {
         error(file, typeLine, where + QStringLiteral(".type"),
-              QStringLiteral("unknown element type \"%1\" (group, rect, text, image, slider, ring, dial, spectrum, list, part)").arg(type));
+              QStringLiteral("unknown element type \"%1\" (group, rect, text, image, slider, ring, dial, spectrum, list, polygon, glow, particles, aurora, wave, part)").arg(type));
         return false;
     }
 
@@ -1735,6 +1930,99 @@ bool Builder::parseWindow(const QJsonObject& w, const QString& file, const QStri
     const bool hasBackground = w.contains(QStringLiteral("background"));
     ok &= colour(w, QStringLiteral("background"), QStringLiteral("#0d1116"), &windowBackground_, file, raw, QStringLiteral("window"));
     if (!hasBackground) windowBackground_ = QStringLiteral("#0d1116");
+
+    // Optional OS window mask: an ordered list of region pieces, each added to
+    // or subtracted from the silhouette. The host turns this into a QRegion so
+    // the window itself can take any shape.
+    if (w.contains(QStringLiteral("shape"))) {
+        const int shapeLine = findKeyLine(raw, QStringLiteral("shape"));
+        const QJsonValue shapeValue = w.value(QStringLiteral("shape"));
+        if (!shapeValue.isArray()) {
+            error(file, shapeLine, QStringLiteral("window.shape"), QStringLiteral("must be an array of region pieces"));
+            ok = false;
+        } else {
+            const QJsonArray pieces = shapeValue.toArray();
+            if (pieces.isEmpty()) {
+                error(file, shapeLine, QStringLiteral("window.shape"), QStringLiteral("must contain at least one piece"));
+                ok = false;
+            }
+            QStringList serialized;
+            for (int i = 0; i < pieces.size(); ++i) {
+                const QString where = QStringLiteral("window.shape[%1]").arg(i);
+                if (!pieces.at(i).isObject()) {
+                    error(file, shapeLine, where, QStringLiteral("must be a region piece object"));
+                    ok = false;
+                    continue;
+                }
+                const QJsonObject p = pieces.at(i).toObject();
+                QString op = QStringLiteral("add");
+                ok &= str(p, QStringLiteral("op"), QStringLiteral("add"), &op, file, raw, where);
+                if (op != QLatin1String("add") && op != QLatin1String("subtract")) {
+                    error(file, findKeyLine(raw, QStringLiteral("op")), where + QStringLiteral(".op"), QStringLiteral("must be add or subtract"));
+                    ok = false;
+                    op = QStringLiteral("add");
+                }
+                const QString opLit = op == QLatin1String("subtract") ? QStringLiteral("\"subtract\"") : QStringLiteral("\"add\"");
+                QString type = QStringLiteral("rect");
+                ok &= str(p, QStringLiteral("type"), QStringLiteral("rect"), &type, file, raw, where);
+                if (type == QLatin1String("rect") || type == QLatin1String("ellipse")) {
+                    double x = 0, y = 0, sw = 0, sh = 0, radius = 0;
+                    ok &= num(p, QStringLiteral("x"), 0, &x, file, raw, where);
+                    ok &= num(p, QStringLiteral("y"), 0, &y, file, raw, where);
+                    ok &= num(p, QStringLiteral("w"), 0, &sw, file, raw, where);
+                    ok &= num(p, QStringLiteral("h"), 0, &sh, file, raw, where);
+                    if (sw <= 0 || sh <= 0) {
+                        error(file, findKeyLine(raw, QStringLiteral("w")), where, QStringLiteral("needs positive \"w\" and \"h\""));
+                        ok = false;
+                        continue;
+                    }
+                    if (type == QLatin1String("rect")) {
+                        ok &= num(p, QStringLiteral("radius"), 0, &radius, file, raw, where);
+                        if (radius < 0) {
+                            error(file, findKeyLine(raw, QStringLiteral("radius")), where + QStringLiteral(".radius"), QStringLiteral("must not be negative"));
+                            ok = false;
+                            radius = 0;
+                        }
+                        serialized << QStringLiteral("{\"op\": %1, \"type\": \"rect\", \"x\": %2, \"y\": %3, \"w\": %4, \"h\": %5, \"radius\": %6}")
+                                          .arg(opLit, qmlNumber(x), qmlNumber(y), qmlNumber(sw), qmlNumber(sh), qmlNumber(radius));
+                    } else {
+                        serialized << QStringLiteral("{\"op\": %1, \"type\": \"ellipse\", \"x\": %2, \"y\": %3, \"w\": %4, \"h\": %5}")
+                                          .arg(opLit, qmlNumber(x), qmlNumber(y), qmlNumber(sw), qmlNumber(sh));
+                    }
+                } else if (type == QLatin1String("polygon")) {
+                    const QJsonValue ptsValue = p.value(QStringLiteral("points"));
+                    QStringList pairs;
+                    if (!ptsValue.isArray() || ptsValue.toArray().size() < 3) {
+                        error(file, findKeyLine(raw, QStringLiteral("points")), where + QStringLiteral(".points"),
+                              QStringLiteral("polygon needs \"points\": [[x, y], ...] with at least three points"));
+                        ok = false;
+                        continue;
+                    }
+                    bool ptsOk = true;
+                    for (const QJsonValue& pt : ptsValue.toArray()) {
+                        const QJsonArray pair = pt.toArray();
+                        if (!pt.isArray() || pair.size() != 2 || !pair.at(0).isDouble() || !pair.at(1).isDouble()) {
+                            error(file, findKeyLine(raw, QStringLiteral("points")), where + QStringLiteral(".points"),
+                                  QStringLiteral("each point must be [x, y] in window pixels"));
+                            ok = false;
+                            ptsOk = false;
+                            break;
+                        }
+                        pairs << QStringLiteral("[%1, %2]").arg(qmlNumber(pair.at(0).toDouble()), qmlNumber(pair.at(1).toDouble()));
+                    }
+                    if (!ptsOk) continue;
+                    serialized << QStringLiteral("{\"op\": %1, \"type\": \"polygon\", \"points\": [%2]}").arg(opLit, pairs.join(QStringLiteral(", ")));
+                } else {
+                    error(file, findKeyLine(raw, QStringLiteral("type")), where + QStringLiteral(".type"), QStringLiteral("must be rect, ellipse or polygon"));
+                    ok = false;
+                    continue;
+                }
+                ++report_.shapePieces;
+            }
+            if (!serialized.isEmpty())
+                windowShapeQml_ = QStringLiteral("[\n        %1\n    ]").arg(serialized.join(QStringLiteral(",\n        ")));
+        }
+    }
     return ok;
 }
 
@@ -1938,6 +2226,8 @@ BuildResult Builder::run()
     emitLine(qml, 1, QStringLiteral("title: %1").arg(qmlString(windowTitle_)));
     emitLine(qml, 1, windowFrameless_ ? QStringLiteral("flags: Qt.Window | Qt.FramelessWindowHint") : QStringLiteral("flags: Qt.Window"));
     emitLine(qml, 1, QStringLiteral("color: %1").arg(qmlString(windowTransparent_ ? QStringLiteral("#00000000") : windowBackground_)));
+    if (!windowShapeQml_.isEmpty())
+        emitLine(qml, 1, QStringLiteral("property var __shape: %1").arg(windowShapeQml_));
     emitLine(qml, 1, QStringLiteral("function __time(ms) {"));
     emitLine(qml, 2, QStringLiteral("ms = Number(ms);"));
     emitLine(qml, 2, QStringLiteral("if (!(ms > 0)) ms = 0;"));

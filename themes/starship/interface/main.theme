@@ -1,0 +1,2739 @@
+{
+  "api": "1.0",
+  "document": "main",
+  "window": {
+    "size": [
+      1560,
+      920
+    ],
+    "title": "Nyx - Starfarer",
+    "frameless": true,
+    "transparent": true,
+    "background": "#04080f",
+    "shape": [
+      {
+        "type": "ellipse",
+        "x": 0,
+        "y": 230,
+        "w": 280,
+        "h": 500
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            66,
+            334
+          ],
+          [
+            26,
+            356
+          ],
+          [
+            2,
+            414
+          ],
+          [
+            26,
+            472
+          ],
+          [
+            66,
+            494
+          ]
+        ]
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            66,
+            468
+          ],
+          [
+            26,
+            488
+          ],
+          [
+            2,
+            546
+          ],
+          [
+            26,
+            604
+          ],
+          [
+            66,
+            626
+          ]
+        ]
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            176,
+            388
+          ],
+          [
+            100,
+            356
+          ],
+          [
+            66,
+            352
+          ],
+          [
+            66,
+            476
+          ],
+          [
+            100,
+            472
+          ],
+          [
+            176,
+            440
+          ]
+        ]
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            176,
+            520
+          ],
+          [
+            100,
+            488
+          ],
+          [
+            66,
+            484
+          ],
+          [
+            66,
+            608
+          ],
+          [
+            100,
+            604
+          ],
+          [
+            176,
+            572
+          ]
+        ]
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            340,
+            242
+          ],
+          [
+            430,
+            112
+          ],
+          [
+            590,
+            96
+          ],
+          [
+            760,
+            242
+          ]
+        ]
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            430,
+            718
+          ],
+          [
+            540,
+            862
+          ],
+          [
+            720,
+            868
+          ],
+          [
+            880,
+            718
+          ]
+        ]
+      },
+      {
+        "type": "rect",
+        "x": 150,
+        "y": 240,
+        "w": 1130,
+        "h": 480,
+        "radius": 70
+      },
+      {
+        "type": "polygon",
+        "points": [
+          [
+            1200,
+            240
+          ],
+          [
+            1300,
+            262
+          ],
+          [
+            1400,
+            344
+          ],
+          [
+            1540,
+            480
+          ],
+          [
+            1400,
+            616
+          ],
+          [
+            1300,
+            698
+          ],
+          [
+            1200,
+            720
+          ]
+        ]
+      },
+      {
+        "type": "rect",
+        "x": 620,
+        "y": 158,
+        "w": 300,
+        "h": 150,
+        "radius": 75
+      }
+    ]
+  },
+  "slots": {
+    "transport": [
+      "btn.prev",
+      "btn.stop",
+      "btn.play",
+      "btn.next"
+    ],
+    "volume": [
+      "vol.dial",
+      "mute.btn"
+    ],
+    "seek": [
+      "seek.bar"
+    ],
+    "queue": [
+      "queue.list"
+    ],
+    "library": [
+      "lib.btn"
+    ],
+    "window": [
+      "win.min",
+      "win.top",
+      "win.close"
+    ]
+  },
+  "elements": [
+    {
+      "type": "glow",
+      "x": -30,
+      "y": 300,
+      "w": 260,
+      "h": 360,
+      "element": "burn.glow",
+      "smooth": 220,
+      "bind": {
+        "color": {
+          "component": "transport",
+          "field": "state",
+          "lookup": {
+            "playing": "#ff7a2a",
+            "paused": "#ffb347",
+            "default": "#ff6a2a"
+          }
+        },
+        "intensity": {
+          "component": "volume",
+          "field": "level",
+          "scale": {
+            "from": [
+              0,
+              1
+            ],
+            "to": [
+              0.25,
+              0.85
+            ]
+          }
+        }
+      },
+      "opacity": 0.9
+    },
+    {
+      "type": "group",
+      "x": 0,
+      "y": 0,
+      "w": 1560,
+      "h": 920,
+      "element": "exhaust.wrap",
+      "children": [
+        {
+          "type": "particles",
+          "x": 0,
+          "y": 340,
+          "w": 232,
+          "h": 280,
+          "count": 72,
+          "colors": [
+            "#ffe9b0",
+            "#ffb347",
+            "#ff7a2a",
+            "#5ff0ff"
+          ],
+          "sizeMin": 1.0,
+          "sizeMax": 3.1,
+          "direction": "left",
+          "twinkle": true,
+          "glow": true,
+          "seed": 11,
+          "smooth": 250,
+          "bind": {
+            "speed": {
+              "component": "volume",
+              "field": "level",
+              "scale": {
+                "from": [
+                  0,
+                  1
+                ],
+                "to": [
+                  24,
+                  180
+                ]
+              }
+            }
+          },
+          "element": "auto.1"
+        }
+      ],
+      "bind": {
+        "opacity": {
+          "component": "transport",
+          "field": "state",
+          "lookup": {
+            "playing": 0.95,
+            "paused": 0.4,
+            "default": 0.2
+          }
+        }
+      },
+      "smooth": 250
+    },
+    {
+      "type": "group",
+      "x": 0,
+      "y": 0,
+      "w": 1560,
+      "h": 920,
+      "element": "fire",
+      "children": [
+        {
+          "type": "polygon",
+          "x": 0,
+          "y": 338,
+          "w": 70,
+          "h": 152,
+          "points": [
+            [
+              66,
+              4
+            ],
+            [
+              38,
+              24
+            ],
+            [
+              4,
+              76
+            ],
+            [
+              38,
+              128
+            ],
+            [
+              66,
+              148
+            ]
+          ],
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#00ff5a1a"
+              ],
+              [
+                0.4,
+                "#a6ff4d1a"
+              ],
+              [
+                0.75,
+                "#f2ff8a2a"
+              ],
+              [
+                1,
+                "#ffffc35a"
+              ]
+            ]
+          },
+          "animation": "flicker",
+          "animationMs": 260,
+          "element": "auto.2"
+        },
+        {
+          "type": "polygon",
+          "x": 16,
+          "y": 358,
+          "w": 54,
+          "h": 112,
+          "points": [
+            [
+              50,
+              4
+            ],
+            [
+              28,
+              26
+            ],
+            [
+              4,
+              56
+            ],
+            [
+              28,
+              86
+            ],
+            [
+              50,
+              108
+            ]
+          ],
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#00ffb040"
+              ],
+              [
+                0.5,
+                "#ccff9a2a"
+              ],
+              [
+                1,
+                "#ffffe07a"
+              ]
+            ]
+          },
+          "animation": "flicker",
+          "animationMs": 190,
+          "element": "auto.3"
+        },
+        {
+          "type": "polygon",
+          "x": 31,
+          "y": 380,
+          "w": 39,
+          "h": 68,
+          "points": [
+            [
+              35,
+              4
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              4,
+              34
+            ],
+            [
+              19,
+              50
+            ],
+            [
+              35,
+              64
+            ]
+          ],
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#00ffeea0"
+              ],
+              [
+                0.45,
+                "#e6fff2b0"
+              ],
+              [
+                1,
+                "#ffffffff"
+              ]
+            ]
+          },
+          "animation": "breathe",
+          "animationMs": 340,
+          "origin": "right",
+          "element": "auto.4"
+        },
+        {
+          "type": "polygon",
+          "x": 0,
+          "y": 470,
+          "w": 70,
+          "h": 152,
+          "points": [
+            [
+              66,
+              4
+            ],
+            [
+              38,
+              24
+            ],
+            [
+              4,
+              76
+            ],
+            [
+              38,
+              128
+            ],
+            [
+              66,
+              148
+            ]
+          ],
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#00ff5a1a"
+              ],
+              [
+                0.4,
+                "#a6ff4d1a"
+              ],
+              [
+                0.75,
+                "#f2ff8a2a"
+              ],
+              [
+                1,
+                "#ffffc35a"
+              ]
+            ]
+          },
+          "animation": "flicker",
+          "animationMs": 310,
+          "element": "auto.5"
+        },
+        {
+          "type": "polygon",
+          "x": 16,
+          "y": 490,
+          "w": 54,
+          "h": 112,
+          "points": [
+            [
+              50,
+              4
+            ],
+            [
+              28,
+              26
+            ],
+            [
+              4,
+              56
+            ],
+            [
+              28,
+              86
+            ],
+            [
+              50,
+              108
+            ]
+          ],
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#00ffb040"
+              ],
+              [
+                0.5,
+                "#ccff9a2a"
+              ],
+              [
+                1,
+                "#ffffe07a"
+              ]
+            ]
+          },
+          "animation": "flicker",
+          "animationMs": 220,
+          "element": "auto.6"
+        },
+        {
+          "type": "polygon",
+          "x": 31,
+          "y": 512,
+          "w": 39,
+          "h": 68,
+          "points": [
+            [
+              35,
+              4
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              4,
+              34
+            ],
+            [
+              19,
+              50
+            ],
+            [
+              35,
+              64
+            ]
+          ],
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#00ffeea0"
+              ],
+              [
+                0.45,
+                "#e6fff2b0"
+              ],
+              [
+                1,
+                "#ffffffff"
+              ]
+            ]
+          },
+          "animation": "breathe",
+          "animationMs": 420,
+          "origin": "right",
+          "element": "auto.7"
+        }
+      ],
+      "bind": {
+        "opacity": {
+          "component": "transport",
+          "field": "state",
+          "lookup": {
+            "playing": 1.0,
+            "paused": 0.6,
+            "default": 0.4
+          }
+        }
+      },
+      "smooth": 250
+    },
+    {
+      "type": "polygon",
+      "x": 62,
+      "y": 348,
+      "w": 118,
+      "h": 132,
+      "points": [
+        [
+          114,
+          40
+        ],
+        [
+          38,
+          8
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          128
+        ],
+        [
+          38,
+          124
+        ],
+        [
+          114,
+          92
+        ]
+      ],
+      "element": "bell.u",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          [
+            0,
+            "#0a1420"
+          ],
+          [
+            0.4,
+            "#243b54"
+          ],
+          [
+            1,
+            "#557892"
+          ]
+        ]
+      },
+      "stroke": "#081524",
+      "borderWidth": 2.5
+    },
+    {
+      "type": "polygon",
+      "x": 62,
+      "y": 480,
+      "w": 118,
+      "h": 132,
+      "points": [
+        [
+          114,
+          40
+        ],
+        [
+          38,
+          8
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          128
+        ],
+        [
+          38,
+          124
+        ],
+        [
+          114,
+          92
+        ]
+      ],
+      "element": "bell.l",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          [
+            0,
+            "#0a1420"
+          ],
+          [
+            0.4,
+            "#243b54"
+          ],
+          [
+            1,
+            "#557892"
+          ]
+        ]
+      },
+      "stroke": "#081524",
+      "borderWidth": 2.5
+    },
+    {
+      "type": "rect",
+      "x": 66,
+      "y": 354,
+      "w": 7,
+      "h": 120,
+      "element": "rim.u",
+      "fill": "#ff9a3c",
+      "radius": 3,
+      "animation": "pulse",
+      "animationMs": 900,
+      "opacity": 0.95
+    },
+    {
+      "type": "rect",
+      "x": 66,
+      "y": 486,
+      "w": 7,
+      "h": 120,
+      "element": "rim.l",
+      "fill": "#ff9a3c",
+      "radius": 3,
+      "animation": "pulse",
+      "animationMs": 1100,
+      "opacity": 0.95
+    },
+    {
+      "type": "polygon",
+      "x": 336,
+      "y": 92,
+      "w": 428,
+      "h": 154,
+      "points": [
+        [
+          4,
+          150
+        ],
+        [
+          94,
+          20
+        ],
+        [
+          254,
+          4
+        ],
+        [
+          424,
+          150
+        ]
+      ],
+      "element": "fin.top",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#ffc35a"
+          ],
+          [
+            0.55,
+            "#ff8a2a"
+          ],
+          [
+            1,
+            "#c24a1c"
+          ]
+        ]
+      },
+      "stroke": "#081524",
+      "borderWidth": 3
+    },
+    {
+      "type": "polygon",
+      "x": 446,
+      "y": 136,
+      "w": 178,
+      "h": 100,
+      "points": [
+        [
+          4,
+          22
+        ],
+        [
+          99,
+          4
+        ],
+        [
+          174,
+          90
+        ],
+        [
+          20,
+          96
+        ]
+      ],
+      "element": "fin.top.decal",
+      "fill": "#0f2a4a",
+      "opacity": 0.85
+    },
+    {
+      "type": "polygon",
+      "x": 426,
+      "y": 714,
+      "w": 458,
+      "h": 158,
+      "points": [
+        [
+          4,
+          4
+        ],
+        [
+          114,
+          148
+        ],
+        [
+          294,
+          154
+        ],
+        [
+          454,
+          4
+        ]
+      ],
+      "element": "fin.bot",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#ffc35a"
+          ],
+          [
+            0.55,
+            "#ff8a2a"
+          ],
+          [
+            1,
+            "#c24a1c"
+          ]
+        ]
+      },
+      "stroke": "#081524",
+      "borderWidth": 3
+    },
+    {
+      "type": "text",
+      "x": 590,
+      "y": 792,
+      "w": 140,
+      "h": 24,
+      "element": "fin.label",
+      "text": "NX-07",
+      "color": "#2a1206",
+      "size": 14,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "align": "center",
+      "letterSpacing": 3
+    },
+    {
+      "type": "rect",
+      "x": 150,
+      "y": 240,
+      "w": 1130,
+      "h": 480,
+      "element": "hull",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#e8f4fb"
+          ],
+          [
+            0.3,
+            "#a9cde6"
+          ],
+          [
+            0.65,
+            "#4f7ea8"
+          ],
+          [
+            1,
+            "#12263f"
+          ]
+        ]
+      },
+      "radius": 70,
+      "stroke": "#081524",
+      "borderWidth": 3,
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "polygon",
+      "x": 1196,
+      "y": 236,
+      "w": 348,
+      "h": 488,
+      "points": [
+        [
+          4,
+          4
+        ],
+        [
+          104,
+          26
+        ],
+        [
+          204,
+          108
+        ],
+        [
+          344,
+          244
+        ],
+        [
+          204,
+          380
+        ],
+        [
+          104,
+          462
+        ],
+        [
+          4,
+          484
+        ]
+      ],
+      "element": "nose",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          [
+            0,
+            "#22415f"
+          ],
+          [
+            0.35,
+            "#5d8db8"
+          ],
+          [
+            0.72,
+            "#b6dbf2"
+          ],
+          [
+            1,
+            "#eaf7ff"
+          ]
+        ]
+      },
+      "stroke": "#081524",
+      "borderWidth": 3
+    },
+    {
+      "type": "polygon",
+      "x": 1452,
+      "y": 394,
+      "w": 92,
+      "h": 172,
+      "points": [
+        [
+          4,
+          4
+        ],
+        [
+          88,
+          86
+        ],
+        [
+          4,
+          168
+        ]
+      ],
+      "element": "nose.tip",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          [
+            0,
+            "#ffb347"
+          ],
+          [
+            0.5,
+            "#ff7a2a"
+          ],
+          [
+            1,
+            "#ff4d2a"
+          ]
+        ]
+      },
+      "stroke": "#081524",
+      "borderWidth": 2.5
+    },
+    {
+      "type": "text",
+      "x": 1300,
+      "y": 406,
+      "w": 140,
+      "h": 32,
+      "element": "brand",
+      "text": "NYX",
+      "color": "#07192c",
+      "size": 24,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "align": "center",
+      "letterSpacing": 7
+    },
+    {
+      "type": "text",
+      "x": 1296,
+      "y": 438,
+      "w": 150,
+      "h": 16,
+      "element": "brand.sub",
+      "text": "STARFARER",
+      "color": "#0d2a44",
+      "size": 8.5,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "align": "center",
+      "letterSpacing": 3
+    },
+    {
+      "type": "rect",
+      "x": 464,
+      "y": 258,
+      "w": 4,
+      "h": 444,
+      "element": "seam.a",
+      "fill": "#0a1c30",
+      "radius": 2,
+      "opacity": 0.35
+    },
+    {
+      "type": "rect",
+      "x": 872,
+      "y": 258,
+      "w": 4,
+      "h": 444,
+      "element": "seam.b",
+      "fill": "#0a1c30",
+      "radius": 2,
+      "opacity": 0.35
+    },
+    {
+      "type": "rect",
+      "x": 620,
+      "y": 158,
+      "w": 300,
+      "h": 150,
+      "element": "canopy",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#e6faff"
+          ],
+          [
+            0.35,
+            "#79cdf5"
+          ],
+          [
+            0.68,
+            "#1f66a8"
+          ],
+          [
+            1,
+            "#0a2244"
+          ]
+        ]
+      },
+      "radius": 75,
+      "stroke": "#081524",
+      "borderWidth": 3
+    },
+    {
+      "type": "rect",
+      "x": 634,
+      "y": 172,
+      "w": 272,
+      "h": 122,
+      "element": "canopy.frame",
+      "fill": "transparent",
+      "radius": 61,
+      "stroke": "#bfeaff",
+      "borderWidth": 1.5,
+      "opacity": 0.5
+    },
+    {
+      "type": "rect",
+      "x": 648,
+      "y": 176,
+      "w": 92,
+      "h": 14,
+      "element": "canopy.shine",
+      "fill": "#ffffff",
+      "radius": 7,
+      "opacity": 0.5,
+      "rotation": -8
+    },
+    {
+      "type": "group",
+      "x": 738,
+      "y": 198,
+      "w": 64,
+      "h": 64,
+      "element": "radar",
+      "children": [
+        {
+          "type": "ring",
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 64,
+          "thickness": 2,
+          "color": "transparent",
+          "track": "#bfeaff",
+          "element": "auto.8"
+        },
+        {
+          "type": "group",
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 64,
+          "children": [
+            {
+              "type": "rect",
+              "x": 28,
+              "y": 0,
+              "w": 8,
+              "h": 8,
+              "fill": "#5ff0ff",
+              "radius": 4,
+              "element": "auto.10"
+            },
+            {
+              "type": "rect",
+              "x": 51,
+              "y": 41,
+              "w": 7,
+              "h": 7,
+              "fill": "#ffb347",
+              "radius": 3.5,
+              "element": "auto.11"
+            },
+            {
+              "type": "rect",
+              "x": 6,
+              "y": 41,
+              "w": 7,
+              "h": 7,
+              "fill": "#ffffff",
+              "radius": 3.5,
+              "element": "auto.12"
+            }
+          ],
+          "animation": "spin",
+          "animationMs": 3600,
+          "element": "auto.9"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "x": 172,
+      "y": 310,
+      "w": 286,
+      "h": 394,
+      "element": "reactor",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#10233c"
+          ],
+          [
+            1,
+            "#081425"
+          ]
+        ]
+      },
+      "radius": 24,
+      "stroke": "#3e79a8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 12,
+          "w": 180,
+          "h": 16,
+          "text": "REACTOR BAY",
+          "color": "#7fd8ff",
+          "size": 11,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2.2,
+          "element": "auto.13"
+        },
+        {
+          "type": "rect",
+          "x": 250,
+          "y": 13,
+          "w": 14,
+          "h": 14,
+          "radius": 7,
+          "bind": {
+            "fill": {
+              "component": "transport",
+              "field": "state",
+              "lookup": {
+                "playing": "#5ff0ff",
+                "paused": "#ffb347",
+                "default": "#ff4d5e"
+              }
+            }
+          },
+          "animation": "pulse",
+          "animationMs": 1100,
+          "element": "auto.14"
+        },
+        {
+          "type": "group",
+          "x": 43,
+          "y": 15,
+          "w": 200,
+          "h": 200,
+          "element": "core.spin",
+          "children": [
+            {
+              "type": "ring",
+              "x": 0,
+              "y": 0,
+              "w": 200,
+              "h": 200,
+              "value": 1,
+              "startAngle": 0,
+              "sweep": 64,
+              "thickness": 4,
+              "color": "#5ff0ff",
+              "track": "transparent",
+              "element": "auto.15"
+            },
+            {
+              "type": "ring",
+              "x": 0,
+              "y": 0,
+              "w": 200,
+              "h": 200,
+              "value": 1,
+              "startAngle": 120,
+              "sweep": 64,
+              "thickness": 4,
+              "color": "#ffb347",
+              "track": "transparent",
+              "element": "auto.16"
+            },
+            {
+              "type": "ring",
+              "x": 0,
+              "y": 0,
+              "w": 200,
+              "h": 200,
+              "value": 1,
+              "startAngle": 240,
+              "sweep": 64,
+              "thickness": 4,
+              "color": "#8a6cff",
+              "track": "transparent",
+              "element": "auto.17"
+            }
+          ],
+          "animation": "spin",
+          "animationMs": 7000
+        },
+        {
+          "type": "dial",
+          "x": 68,
+          "y": 40,
+          "w": 150,
+          "h": 150,
+          "command": "volume.setLevel",
+          "element": "vol.dial",
+          "startAngle": -135,
+          "sweep": 270,
+          "thickness": 12,
+          "color": "#5ff0ff",
+          "track": "#16283f",
+          "sensitivity": 140,
+          "live": true,
+          "smooth": 100,
+          "bind": {
+            "value": {
+              "component": "volume",
+              "field": "level"
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "x": 121,
+          "y": 93,
+          "w": 44,
+          "h": 44,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#fff6c9"
+              ],
+              [
+                0.5,
+                "#ffb347"
+              ],
+              [
+                1,
+                "#ff5a1a"
+              ]
+            ]
+          },
+          "radius": 22,
+          "stroke": "#ffe9b0",
+          "borderWidth": 1,
+          "animation": "pulse",
+          "animationMs": 1600,
+          "element": "auto.18"
+        },
+        {
+          "type": "text",
+          "x": 18,
+          "y": 192,
+          "w": 250,
+          "h": 14,
+          "text": "ANTIMATTER CORE",
+          "color": "#6fa3c8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.19"
+        },
+        {
+          "type": "text",
+          "x": 26,
+          "y": 210,
+          "w": 110,
+          "h": 30,
+          "element": "vol.readout",
+          "color": "#5ff0ff",
+          "size": 21,
+          "family": "Consolas",
+          "bind": {
+            "text": {
+              "component": "volume",
+              "field": "level"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "x": 140,
+          "y": 221,
+          "w": 120,
+          "h": 14,
+          "element": "vol.caption",
+          "text": "CORE OUTPUT",
+          "color": "#6fa3c8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 1.5
+        },
+        {
+          "type": "group",
+          "x": 24,
+          "y": 252,
+          "w": 112,
+          "h": 40,
+          "element": "mute.btn",
+          "radius": 12,
+          "stroke": "#4d86b8",
+          "borderWidth": 1.5,
+          "children": [
+            {
+              "type": "text",
+              "x": 0,
+              "y": 0,
+              "w": 112,
+              "h": 40,
+              "color": "#dff4ff",
+              "size": 10.5,
+              "weight": 600,
+              "family": "Bahnschrift",
+              "align": "center",
+              "letterSpacing": 1.5,
+              "bind": {
+                "text": {
+                  "component": "volume",
+                  "field": "muted",
+                  "lookup": {
+                    "true": "UNMUTE",
+                    "default": "MUTE"
+                  }
+                }
+              },
+              "element": "auto.20"
+            }
+          ],
+          "bind": {
+            "fill": {
+              "component": "volume",
+              "field": "muted",
+              "lookup": {
+                "true": "#ff5a3c",
+                "default": "#173252"
+              }
+            }
+          },
+          "on": {
+            "click": {
+              "command": "volume.setMuted",
+              "args": {
+                "muted": "@invert"
+              }
+            }
+          }
+        },
+        {
+          "type": "text",
+          "x": 24,
+          "y": 306,
+          "w": 130,
+          "h": 14,
+          "text": "CAPACITORS",
+          "color": "#6fa3c8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2,
+          "element": "auto.21"
+        },
+        {
+          "type": "ring",
+          "x": 24,
+          "y": 328,
+          "w": 54,
+          "h": 54,
+          "startAngle": 0,
+          "sweep": 360,
+          "thickness": 6,
+          "track": "#16283f",
+          "bind": {
+            "value": {
+              "component": "volume",
+              "field": "level"
+            },
+            "color": {
+              "component": "volume",
+              "field": "muted",
+              "lookup": {
+                "true": "#ff5a3c",
+                "default": "#ffb347"
+              }
+            }
+          },
+          "element": "auto.22"
+        },
+        {
+          "type": "ring",
+          "x": 116,
+          "y": 328,
+          "w": 54,
+          "h": 54,
+          "startAngle": 0,
+          "sweep": 360,
+          "thickness": 6,
+          "track": "#16283f",
+          "bind": {
+            "value": {
+              "component": "volume",
+              "field": "level"
+            },
+            "color": {
+              "component": "volume",
+              "field": "muted",
+              "lookup": {
+                "true": "#ff5a3c",
+                "default": "#ffb347"
+              }
+            }
+          },
+          "element": "auto.23"
+        },
+        {
+          "type": "ring",
+          "x": 208,
+          "y": 328,
+          "w": 54,
+          "h": 54,
+          "startAngle": 0,
+          "sweep": 360,
+          "thickness": 6,
+          "track": "#16283f",
+          "bind": {
+            "value": {
+              "component": "volume",
+              "field": "level"
+            },
+            "color": {
+              "component": "volume",
+              "field": "muted",
+              "lookup": {
+                "true": "#ff5a3c",
+                "default": "#ffb347"
+              }
+            }
+          },
+          "element": "auto.24"
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 474,
+      "y": 310,
+      "w": 392,
+      "h": 142,
+      "element": "viewport",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#071427"
+          ],
+          [
+            1,
+            "#0d2b4d"
+          ]
+        ]
+      },
+      "radius": 20,
+      "stroke": "#3e79a8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "aurora",
+          "x": 6,
+          "y": 6,
+          "w": 380,
+          "h": 130,
+          "colors": [
+            "#5ff0ff",
+            "#8a6cff",
+            "#ff8a2a"
+          ],
+          "bands": 3,
+          "amplitude": 0.34,
+          "smooth": 300,
+          "bind": {
+            "speed": {
+              "component": "volume",
+              "field": "level",
+              "scale": {
+                "from": [
+                  0,
+                  1
+                ],
+                "to": [
+                  0.12,
+                  0.9
+                ]
+              }
+            }
+          },
+          "opacity": 0.7,
+          "element": "auto.25"
+        },
+        {
+          "type": "group",
+          "x": 0,
+          "y": 0,
+          "w": 392,
+          "h": 142,
+          "element": "stars.wrap",
+          "children": [
+            {
+              "type": "particles",
+              "x": 8,
+              "y": 8,
+              "w": 376,
+              "h": 126,
+              "count": 38,
+              "colors": [
+                "#ffffff",
+                "#9fe8ff",
+                "#ffd27a"
+              ],
+              "sizeMin": 0.8,
+              "sizeMax": 2.6,
+              "direction": "left",
+              "twinkle": true,
+              "glow": true,
+              "seed": 5,
+              "smooth": 250,
+              "bind": {
+                "speed": {
+                  "component": "volume",
+                  "field": "level",
+                  "scale": {
+                    "from": [
+                      0,
+                      1
+                    ],
+                    "to": [
+                      10,
+                      120
+                    ]
+                  }
+                }
+              },
+              "element": "auto.26"
+            }
+          ],
+          "bind": {
+            "opacity": {
+              "component": "transport",
+              "field": "state",
+              "lookup": {
+                "playing": 0.95,
+                "paused": 0.4,
+                "default": 0.2
+              }
+            }
+          },
+          "smooth": 250
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 10,
+          "w": 220,
+          "h": 14,
+          "text": "OBSERVATION DECK",
+          "color": "#7fd8ff",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2.2,
+          "element": "auto.27"
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 40,
+          "w": 360,
+          "h": 30,
+          "element": "now.title",
+          "color": "#ffffff",
+          "size": 21,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "elide": true,
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "track.title"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 72,
+          "w": 360,
+          "h": 20,
+          "element": "now.artist",
+          "color": "#9fe8ff",
+          "size": 12,
+          "align": "center",
+          "elide": true,
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "track.artist"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 108,
+          "w": 360,
+          "h": 16,
+          "element": "now.state",
+          "color": "#ffb347",
+          "size": 9.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 3,
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "state"
+            }
+          }
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 474,
+      "y": 460,
+      "w": 392,
+      "h": 94,
+      "element": "sensor",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#0a1a30"
+          ],
+          [
+            1,
+            "#071324"
+          ]
+        ]
+      },
+      "radius": 18,
+      "stroke": "#3e79a8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "text",
+          "x": 16,
+          "y": 8,
+          "w": 200,
+          "h": 14,
+          "text": "SENSOR ARRAY",
+          "color": "#7fd8ff",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2.2,
+          "element": "auto.28"
+        },
+        {
+          "type": "wave",
+          "x": 12,
+          "y": 24,
+          "w": 368,
+          "h": 64,
+          "color": "#5ff0ff",
+          "colorTop": "#ff8a2a",
+          "rows": 6,
+          "speed": 0.5,
+          "frequency": 2.4,
+          "wire": true,
+          "smooth": 200,
+          "bind": {
+            "amplitude": {
+              "component": "volume",
+              "field": "level",
+              "scale": {
+                "from": [
+                  0,
+                  1
+                ],
+                "to": [
+                  0.15,
+                  0.6
+                ]
+              }
+            }
+          },
+          "element": "auto.29"
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 474,
+      "y": 562,
+      "w": 392,
+      "h": 54,
+      "element": "trajectory",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#0a1a30"
+          ],
+          [
+            1,
+            "#071324"
+          ]
+        ]
+      },
+      "radius": 16,
+      "stroke": "#2f5f88",
+      "borderWidth": 1.2,
+      "children": [
+        {
+          "type": "slider",
+          "x": 14,
+          "y": 6,
+          "w": 364,
+          "h": 20,
+          "command": "seek.seekTo",
+          "element": "seek.bar",
+          "orientation": "horizontal",
+          "trackThickness": 6,
+          "radius": 3,
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#5ff0ff"
+              ],
+              [
+                0.6,
+                "#8a6cff"
+              ],
+              [
+                1,
+                "#ff8a2a"
+              ]
+            ]
+          },
+          "track": "#16283f",
+          "thumbColor": "#ffffff",
+          "thumbSize": 16,
+          "live": false,
+          "bind": {
+            "value": {
+              "component": "transport",
+              "field": "positionMs"
+            },
+            "max": {
+              "component": "transport",
+              "field": "durationMs"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 30,
+          "w": 90,
+          "h": 16,
+          "element": "pos.time",
+          "color": "#9fb8d0",
+          "size": 10,
+          "family": "Consolas",
+          "format": "time",
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "positionMs"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "x": 116,
+          "y": 31,
+          "w": 160,
+          "h": 14,
+          "element": "route.label",
+          "text": "TRAJECTORY",
+          "color": "#6fa3c8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2.5
+        },
+        {
+          "type": "text",
+          "x": 288,
+          "y": 30,
+          "w": 90,
+          "h": 16,
+          "element": "pos.dur",
+          "color": "#9fb8d0",
+          "size": 10,
+          "family": "Consolas",
+          "align": "right",
+          "format": "time",
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "durationMs"
+            }
+          }
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "glow",
+      "x": 658,
+      "y": 608,
+      "w": 120,
+      "h": 100,
+      "element": "play.glow",
+      "smooth": 260,
+      "bind": {
+        "color": {
+          "component": "transport",
+          "field": "state",
+          "lookup": {
+            "playing": "#ff8a2a",
+            "paused": "#ffb347",
+            "default": "#5ff0ff"
+          }
+        },
+        "intensity": {
+          "component": "volume",
+          "field": "level",
+          "scale": {
+            "from": [
+              0,
+              1
+            ],
+            "to": [
+              0.25,
+              0.8
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 482,
+      "y": 626,
+      "w": 88,
+      "h": 70,
+      "element": "btn.prev",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#1b3a5c"
+          ],
+          [
+            1,
+            "#0e2238"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#4d86b8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 8,
+          "w": 88,
+          "h": 28,
+          "text": "◀◀",
+          "color": "#dff4ff",
+          "size": 13,
+          "weight": 700,
+          "family": "Segoe UI Symbol",
+          "align": "center",
+          "element": "auto.30"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 40,
+          "w": 88,
+          "h": 16,
+          "text": "REW",
+          "color": "#7fb6d8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.31"
+        }
+      ],
+      "on": {
+        "click": {
+          "command": "transport.previous"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 578,
+      "y": 626,
+      "w": 88,
+      "h": 70,
+      "element": "btn.stop",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#1b3a5c"
+          ],
+          [
+            1,
+            "#0e2238"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#4d86b8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 8,
+          "w": 88,
+          "h": 28,
+          "text": "■",
+          "color": "#dff4ff",
+          "size": 13,
+          "weight": 700,
+          "family": "Segoe UI Symbol",
+          "align": "center",
+          "element": "auto.32"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 40,
+          "w": 88,
+          "h": 16,
+          "text": "STOP",
+          "color": "#7fb6d8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.33"
+        }
+      ],
+      "on": {
+        "click": {
+          "command": "transport.stop"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 674,
+      "y": 626,
+      "w": 88,
+      "h": 70,
+      "element": "btn.play",
+      "radius": 14,
+      "stroke": "#fff3d0",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 6,
+          "w": 88,
+          "h": 32,
+          "size": 20,
+          "weight": 700,
+          "family": "Segoe UI Symbol",
+          "align": "center",
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "state",
+              "lookup": {
+                "playing": "II",
+                "default": "▶"
+              }
+            },
+            "color": {
+              "component": "transport",
+              "field": "state",
+              "lookup": {
+                "playing": "#0a1626",
+                "paused": "#0a1626",
+                "default": "#ffffff"
+              }
+            }
+          },
+          "element": "auto.34"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 42,
+          "w": 88,
+          "h": 16,
+          "text": "ENGAGE",
+          "size": 9,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "bind": {
+            "color": {
+              "component": "transport",
+              "field": "state",
+              "lookup": {
+                "playing": "#0a1626",
+                "paused": "#0a1626",
+                "default": "#dff4ff"
+              }
+            }
+          },
+          "element": "auto.35"
+        }
+      ],
+      "bind": {
+        "fill": {
+          "component": "transport",
+          "field": "state",
+          "lookup": {
+            "playing": "#ff8a2a",
+            "paused": "#ffb347",
+            "default": "#1f4f7a"
+          }
+        }
+      },
+      "on": {
+        "click": {
+          "command": "transport.toggle"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 770,
+      "y": 626,
+      "w": 88,
+      "h": 70,
+      "element": "btn.next",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#1b3a5c"
+          ],
+          [
+            1,
+            "#0e2238"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#4d86b8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 8,
+          "w": 88,
+          "h": 28,
+          "text": "▶▶",
+          "color": "#dff4ff",
+          "size": 13,
+          "weight": 700,
+          "family": "Segoe UI Symbol",
+          "align": "center",
+          "element": "auto.36"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 40,
+          "w": 88,
+          "h": 16,
+          "text": "FWD",
+          "color": "#7fb6d8",
+          "size": 8.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.37"
+        }
+      ],
+      "on": {
+        "click": {
+          "command": "transport.next"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 882,
+      "y": 310,
+      "w": 376,
+      "h": 394,
+      "element": "cargo",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#10233c"
+          ],
+          [
+            1,
+            "#081425"
+          ]
+        ]
+      },
+      "radius": 24,
+      "stroke": "#3e79a8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 12,
+          "w": 100,
+          "h": 16,
+          "text": "CARGO BAY",
+          "color": "#7fd8ff",
+          "size": 11,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2.2,
+          "element": "auto.38"
+        },
+        {
+          "type": "text",
+          "x": 118,
+          "y": 13,
+          "w": 96,
+          "h": 14,
+          "color": "#5ff0ff",
+          "size": 10,
+          "family": "Consolas",
+          "align": "right",
+          "bind": {
+            "text": {
+              "component": "queue",
+              "field": "count"
+            }
+          },
+          "element": "auto.39"
+        },
+        {
+          "type": "group",
+          "x": 232,
+          "y": 8,
+          "w": 38,
+          "h": 26,
+          "element": "win.min",
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#1b3a5c"
+              ],
+              [
+                1,
+                "#0e2238"
+              ]
+            ]
+          },
+          "radius": 8,
+          "stroke": "#4d86b8",
+          "borderWidth": 1.2,
+          "children": [
+            {
+              "type": "text",
+              "x": 0,
+              "y": 0,
+              "w": 38,
+              "h": 26,
+              "text": "-",
+              "color": "#dff4ff",
+              "size": 13,
+              "weight": 700,
+              "family": "Bahnschrift",
+              "align": "center",
+              "element": "auto.40"
+            }
+          ],
+          "on": {
+            "click": {
+              "command": "window.minimize"
+            }
+          }
+        },
+        {
+          "type": "group",
+          "x": 276,
+          "y": 8,
+          "w": 38,
+          "h": 26,
+          "element": "win.top",
+          "radius": 8,
+          "stroke": "#4d86b8",
+          "borderWidth": 1.2,
+          "children": [
+            {
+              "type": "text",
+              "x": 0,
+              "y": 0,
+              "w": 38,
+              "h": 26,
+              "text": "▲",
+              "color": "#dff4ff",
+              "size": 9,
+              "weight": 700,
+              "family": "Segoe UI Symbol",
+              "align": "center",
+              "element": "auto.41"
+            }
+          ],
+          "bind": {
+            "fill": {
+              "component": "window",
+              "field": "alwaysOnTop",
+              "lookup": {
+                "true": "#ff8a2a",
+                "default": "#173252"
+              }
+            }
+          },
+          "on": {
+            "click": {
+              "command": "window.toggleAlwaysOnTop"
+            }
+          }
+        },
+        {
+          "type": "group",
+          "x": 320,
+          "y": 8,
+          "w": 38,
+          "h": 26,
+          "element": "win.close",
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#3a2233"
+              ],
+              [
+                1,
+                "#221018"
+              ]
+            ]
+          },
+          "radius": 8,
+          "stroke": "#a05a6a",
+          "borderWidth": 1.2,
+          "children": [
+            {
+              "type": "text",
+              "x": 0,
+              "y": 0,
+              "w": 38,
+              "h": 26,
+              "text": "X",
+              "color": "#ffd0c8",
+              "size": 10,
+              "weight": 700,
+              "family": "Bahnschrift",
+              "align": "center",
+              "element": "auto.42"
+            }
+          ],
+          "on": {
+            "click": {
+              "command": "window.close"
+            }
+          }
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "list",
+      "x": 898,
+      "y": 354,
+      "w": 344,
+      "h": 272,
+      "rowHeight": 60,
+      "template": {
+        "type": "group",
+        "x": 0,
+        "y": 0,
+        "w": 344,
+        "h": 60,
+        "radius": 14,
+        "children": [
+          {
+            "type": "polygon",
+            "x": 4,
+            "y": 8,
+            "w": 46,
+            "h": 44,
+            "points": [
+              [
+                4,
+                22
+              ],
+              [
+                14,
+                4
+              ],
+              [
+                32,
+                4
+              ],
+              [
+                42,
+                22
+              ],
+              [
+                32,
+                40
+              ],
+              [
+                14,
+                40
+              ]
+            ],
+            "gradient": {
+              "angle": 90,
+              "stops": [
+                [
+                  0,
+                  "#5ff0ff"
+                ],
+                [
+                  1,
+                  "#3a6fd0"
+                ]
+              ]
+            },
+            "stroke": "#bff6ff",
+            "borderWidth": 1
+          },
+          {
+            "type": "rect",
+            "x": 22,
+            "y": 25,
+            "w": 10,
+            "h": 10,
+            "fill": "#061020",
+            "radius": 5
+          },
+          {
+            "type": "text",
+            "x": 58,
+            "y": 10,
+            "w": 200,
+            "h": 20,
+            "size": 12.5,
+            "weight": 600,
+            "elide": true,
+            "bind": {
+              "text": {
+                "item": "title"
+              },
+              "color": {
+                "item": "playing",
+                "lookup": {
+                  "true": "#ffffff",
+                  "default": "#d3e8f8"
+                }
+              }
+            }
+          },
+          {
+            "type": "text",
+            "x": 58,
+            "y": 31,
+            "w": 200,
+            "h": 16,
+            "size": 10.5,
+            "elide": true,
+            "bind": {
+              "text": {
+                "item": "artist"
+              },
+              "color": {
+                "item": "playing",
+                "lookup": {
+                  "true": "#ffd27a",
+                  "default": "#7fa3c0"
+                }
+              }
+            }
+          },
+          {
+            "type": "text",
+            "x": 268,
+            "y": 20,
+            "w": 62,
+            "h": 18,
+            "color": "#8fb0cc",
+            "size": 10.5,
+            "family": "Consolas",
+            "align": "right",
+            "format": "time",
+            "bind": {
+              "text": {
+                "item": "durationMs"
+              }
+            }
+          }
+        ],
+        "bind": {
+          "fill": {
+            "item": "playing",
+            "lookup": {
+              "true": "#1d4a70",
+              "default": "#0d1f36"
+            }
+          }
+        },
+        "on": {
+          "click": {
+            "command": "queue.jump",
+            "args": {
+              "index": "@index"
+            }
+          }
+        }
+      },
+      "bind": {
+        "items": {
+          "component": "queue",
+          "field": "items"
+        }
+      },
+      "element": "queue.list",
+      "gap": 4,
+      "scroll": true
+    },
+    {
+      "type": "group",
+      "x": 898,
+      "y": 650,
+      "w": 344,
+      "h": 50,
+      "element": "lib.btn",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          [
+            0,
+            "#123a5e"
+          ],
+          [
+            1,
+            "#3a2550"
+          ]
+        ]
+      },
+      "radius": 16,
+      "stroke": "#4d86b8",
+      "borderWidth": 1.5,
+      "children": [
+        {
+          "type": "polygon",
+          "x": 22,
+          "y": 11,
+          "w": 24,
+          "h": 28,
+          "points": [
+            [
+              4,
+              14
+            ],
+            [
+              12,
+              4
+            ],
+            [
+              20,
+              14
+            ],
+            [
+              12,
+              24
+            ]
+          ],
+          "fill": "#5ff0ff",
+          "element": "auto.43"
+        },
+        {
+          "type": "text",
+          "x": 46,
+          "y": 0,
+          "w": 280,
+          "h": 50,
+          "text": "RESCAN LIBRARY",
+          "color": "#dff4ff",
+          "size": 11,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.44"
+        }
+      ],
+      "on": {
+        "click": {
+          "command": "library.refresh"
+        }
+      }
+    }
+  ]
+}

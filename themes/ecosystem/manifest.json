@@ -1,10 +1,10 @@
 {
   "id": "nyx.ecosystem",
   "name": "Theme Ecosystem",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": "1.0",
   "tier": "standard",
   "entry": "interface/main.theme",
-  "description": "Dark indigo deck framed in silver chrome beside theme pack cards and the host / theme runtime / media services diagram.",
+  "description": "An aether relic carved out of the window: chrome-violet shell with crest, horn and tail shards bridged to a suspended wing. Aurora ribbons, drifting spores, a breathing orb, wireframe waveform, queue and the pack-card diagram.",
   "preview": "assets/preview.png"
 }
