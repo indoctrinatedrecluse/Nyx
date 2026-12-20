@@ -27,6 +27,16 @@ PlayerClient::PlayerClient(QObject* parent)
     tryConnect();
 }
 
+PlayerClient::~PlayerClient()
+{
+    // Tear the channel down while the object is still alive. If the socket is
+    // left connected, its member destructor can crash while the core is still
+    // attached on Windows.
+    reconnectTimer_.stop();
+    socket_.disconnect(this);
+    if (socket_.state() != QLocalSocket::UnconnectedState) socket_.abort();
+}
+
 void PlayerClient::tryConnect()
 {
     if (socket_.state() != QLocalSocket::UnconnectedState) return;
@@ -79,10 +89,12 @@ void PlayerClient::handleLine(const QByteArray& line)
         hasTrack_ = track.isObject();
         if (hasTrack_) {
             const QJsonObject t = track.toObject();
+            trackId_ = static_cast<qint64>(t.value(QStringLiteral("id")).toDouble());
             title_ = t.value(QStringLiteral("title")).toString();
             artist_ = t.value(QStringLiteral("artist")).toString();
             album_ = t.value(QStringLiteral("album")).toString();
         } else {
+            trackId_ = 0;
             title_.clear();
             artist_.clear();
             album_.clear();

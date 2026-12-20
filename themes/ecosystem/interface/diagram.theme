@@ -1,0 +1,197 @@
+{
+  "api": "1.0",
+  "document": "diagram",
+  "elements": [
+    {
+      "type": "group",
+      "x": 32,
+      "y": 32,
+      "w": 368,
+      "h": 86,
+      "element": "dia.iface",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#1c4f8f"
+          ],
+          [
+            1,
+            "#0f2c5c"
+          ]
+        ]
+      },
+      "radius": 20,
+      "stroke": "#4aa8ff",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "text",
+          "x": 16,
+          "y": 18,
+          "w": 336,
+          "h": 24,
+          "text": "INTERFACE",
+          "color": "#bfe6ff",
+          "size": 15,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 3,
+          "element": "auto.49"
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 44,
+          "w": 336,
+          "h": 16,
+          "text": "QML HOST  /  WIDGETS  /  HOT RELOAD",
+          "color": "#7fb2e8",
+          "size": 9,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.50"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "x": 176,
+      "y": 122,
+      "w": 80,
+      "h": 26,
+      "element": "dia.arrow1",
+      "text": "↕",
+      "color": "#8fd8ff",
+      "size": 16,
+      "family": "Segoe UI Symbol",
+      "align": "center"
+    },
+    {
+      "type": "group",
+      "x": 32,
+      "y": 154,
+      "w": 368,
+      "h": 86,
+      "element": "dia.runtime",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#1c7a5c"
+          ],
+          [
+            1,
+            "#0d4434"
+          ]
+        ]
+      },
+      "radius": 20,
+      "stroke": "#3ce0a8",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "text",
+          "x": 16,
+          "y": 18,
+          "w": 336,
+          "h": 24,
+          "text": "THEME RUNTIME",
+          "color": "#c8ffee",
+          "size": 15,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 3,
+          "element": "auto.51"
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 44,
+          "w": 336,
+          "h": 16,
+          "text": "PACKS  /  CONTRACT  /  SLOTS",
+          "color": "#7fdcc0",
+          "size": 9,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.52"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "x": 176,
+      "y": 244,
+      "w": 80,
+      "h": 26,
+      "element": "dia.arrow2",
+      "text": "↕",
+      "color": "#8fffe0",
+      "size": 16,
+      "family": "Segoe UI Symbol",
+      "align": "center"
+    },
+    {
+      "type": "group",
+      "x": 32,
+      "y": 276,
+      "w": 368,
+      "h": 86,
+      "element": "dia.media",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#5a2ea0"
+          ],
+          [
+            1,
+            "#2a1460"
+          ]
+        ]
+      },
+      "radius": 20,
+      "stroke": "#b18cff",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "text",
+          "x": 16,
+          "y": 18,
+          "w": 336,
+          "h": 24,
+          "text": "MEDIA SERVICES",
+          "color": "#e2d4ff",
+          "size": 15,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 3,
+          "element": "auto.53"
+        },
+        {
+          "type": "text",
+          "x": 16,
+          "y": 44,
+          "w": 336,
+          "h": 16,
+          "text": "NYX-CORE  /  PIPE  /  LIBRARY",
+          "color": "#b8a0f0",
+          "size": 9,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.54"
+        }
+      ]
+    }
+  ]
+}

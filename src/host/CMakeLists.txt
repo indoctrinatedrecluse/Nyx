@@ -1,9 +1,11 @@
 # The Qt Quick theme host. This is the process a theme runs inside; it must be
 # replaceable and crash-tolerant, because the core lives in nyx-core.
 #
-# The QML in qml/ is the built-in fallback surface, compiled into a QML module
-# (Nyx.Host) and loaded by module name. Theme files will never go through this
-# module: they are loaded from disk at runtime by the theme loader.
+# The QML in qml/ is the built-in fallback surface, the fallback dock pieces
+# and the curated primitive registry (NyxRect ... NyxList). They are compiled
+# into the QML module Nyx.Host and loaded by module name. Theme packs never go
+# through this module directly: the theme manager validates a pack, generates
+# QML against these primitives and loads the result from disk at runtime.
 
 find_package(Qt6 ${NYX_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick Quick3D ShaderTools Network)
 
@@ -11,6 +13,14 @@ qt_add_executable(nyx_host
     main.cpp
     playerclient.h
     playerclient.cpp
+    themecatalog.h
+    themecatalog.cpp
+    themebuilder.h
+    themebuilder.cpp
+    themebridge.h
+    themebridge.cpp
+    thememanager.h
+    thememanager.cpp
 )
 
 qt_add_qml_module(nyx_host
@@ -18,6 +28,16 @@ qt_add_qml_module(nyx_host
     VERSION 1.0
     QML_FILES
         qml/FallbackSurface.qml
+        qml/FallbackSlot.qml
+        qml/NyxRect.qml
+        qml/NyxText.qml
+        qml/NyxImage.qml
+        qml/NyxGroup.qml
+        qml/NyxSlider.qml
+        qml/NyxRing.qml
+        qml/NyxDial.qml
+        qml/NyxSpectrum.qml
+        qml/NyxList.qml
 )
 
 target_include_directories(nyx_host PRIVATE ${PROJECT_SOURCE_DIR}/src/api)
@@ -34,3 +54,14 @@ set_target_properties(nyx_host PROPERTIES
     OUTPUT_NAME "nyx-host"
     WIN32_EXECUTABLE ON
 )
+
+# Ship the bundled theme packs next to the executable (the default search
+# location). Editing a pack under themes/ is picked up the next time the host
+# is built or run with --theme.
+if(EXISTS "${PROJECT_SOURCE_DIR}/themes")
+    add_custom_command(TARGET nyx_host POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${PROJECT_SOURCE_DIR}/themes" "$<TARGET_FILE_DIR:nyx_host>/themes"
+        COMMENT "Copying theme packs next to nyx-host"
+    )
+endif()

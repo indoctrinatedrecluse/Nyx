@@ -25,8 +25,8 @@
 //
 // State events are pushed while attached (about 10 Hz); queue and library are
 // pushed whenever they change. See the project brief, sections 3.1 to 3.5.
-//
-// Still to define here: the component catalogue and the binding vocabulary.
+// The theme-facing component catalogue and binding vocabulary live in
+// nyx_theme.h.
 
 #include <cstdint>
 

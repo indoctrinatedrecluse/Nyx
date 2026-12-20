@@ -1,0 +1,13 @@
+{
+  "id": "nyx.holo-bloom",
+  "name": "Holo Bloom",
+  "version": "1.0.0",
+  "api": "1.0",
+  "tier": "standard",
+  "entry": "interface/main.theme",
+  "description": "Translucent navy glass with cyan, magenta and violet neon; a holographic bloom sits at the centre of the deck.",
+  "slots": {
+    "library": "absent"
+  },
+  "preview": "assets/preview.png"
+}

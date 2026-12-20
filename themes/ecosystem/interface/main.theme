@@ -1,0 +1,1509 @@
+{
+  "api": "1.0",
+  "document": "main",
+  "window": {
+    "size": [
+      1440,
+      880
+    ],
+    "title": "Nyx - Theme Ecosystem",
+    "frameless": true,
+    "transparent": false,
+    "background": "#060a18"
+  },
+  "slots": {
+    "transport": [
+      "btn.prev",
+      "btn.play",
+      "btn.next"
+    ],
+    "volume": [
+      "vol.dial"
+    ],
+    "seek": [
+      "seek.bar"
+    ],
+    "queue": [
+      "queue.list"
+    ],
+    "library": [
+      "lib.btn"
+    ],
+    "window": [
+      "win.min",
+      "win.top",
+      "win.close"
+    ]
+  },
+  "elements": [
+    {
+      "type": "group",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 880,
+      "element": "bg",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#0b1534"
+          ],
+          [
+            0.5,
+            "#0c1738"
+          ],
+          [
+            1,
+            "#060a1a"
+          ]
+        ]
+      },
+      "radius": 0,
+      "children": [
+        {
+          "type": "rect",
+          "x": -120,
+          "y": 420,
+          "w": 520,
+          "h": 520,
+          "fill": "#123a72",
+          "radius": 260,
+          "opacity": 0.35,
+          "element": "auto.1"
+        },
+        {
+          "type": "rect",
+          "x": 980,
+          "y": -100,
+          "w": 420,
+          "h": 420,
+          "fill": "#2a2a78",
+          "radius": 210,
+          "opacity": 0.35,
+          "element": "auto.2"
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "x": 48,
+      "y": 34,
+      "w": 440,
+      "h": 22,
+      "element": "brand",
+      "text": "NYX  /  THEME ECOSYSTEM",
+      "color": "#b9c8ff",
+      "size": 13,
+      "weight": 600,
+      "family": "Bahnschrift",
+      "letterSpacing": 2
+    },
+    {
+      "type": "group",
+      "x": 1288,
+      "y": 28,
+      "w": 40,
+      "h": 28,
+      "element": "win.min",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#3a4680"
+          ],
+          [
+            1,
+            "#1b2248"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#7f8bb8",
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 0,
+          "w": 40,
+          "h": 28,
+          "text": "-",
+          "color": "#dbe6ff",
+          "size": 14,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "element": "auto.3"
+        }
+      ],
+      "on": {
+        "click": {
+          "command": "window.minimize"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 1334,
+      "y": 28,
+      "w": 40,
+      "h": 28,
+      "element": "win.top",
+      "radius": 14,
+      "stroke": "#7f8bb8",
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 0,
+          "w": 40,
+          "h": 28,
+          "text": "▲",
+          "color": "#dbe6ff",
+          "size": 10,
+          "weight": 700,
+          "family": "Segoe UI Symbol",
+          "align": "center",
+          "element": "auto.4"
+        }
+      ],
+      "bind": {
+        "fill": {
+          "component": "window",
+          "field": "alwaysOnTop",
+          "lookup": {
+            "true": "#2e56a8",
+            "default": "#1b2248"
+          }
+        }
+      },
+      "on": {
+        "click": {
+          "command": "window.toggleAlwaysOnTop"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 1380,
+      "y": 28,
+      "w": 40,
+      "h": 28,
+      "element": "win.close",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#3a4680"
+          ],
+          [
+            1,
+            "#1b2248"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#7f8bb8",
+      "children": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 0,
+          "w": 40,
+          "h": 28,
+          "text": "X",
+          "color": "#ffc8e0",
+          "size": 12,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "element": "auto.5"
+        }
+      ],
+      "on": {
+        "click": {
+          "command": "window.close"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 28,
+      "y": 78,
+      "w": 884,
+      "h": 744,
+      "element": "player",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          [
+            0,
+            "#93a0d8"
+          ],
+          [
+            0.5,
+            "#2f3966"
+          ],
+          [
+            1,
+            "#7d89bd"
+          ]
+        ]
+      },
+      "radius": 46,
+      "stroke": "#0b1026",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "group",
+          "x": 12,
+          "y": 12,
+          "w": 860,
+          "h": 720,
+          "element": "player.inner",
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#131a40"
+              ],
+              [
+                0.55,
+                "#0b1128"
+              ],
+              [
+                1,
+                "#070b1b"
+              ]
+            ]
+          },
+          "radius": 38,
+          "stroke": "#34428c",
+          "borderWidth": 1,
+          "children": [
+            {
+              "type": "ring",
+              "x": 24,
+              "y": 36,
+              "w": 200,
+              "h": 200,
+              "startAngle": 0,
+              "sweep": 360,
+              "thickness": 10,
+              "track": "#2a3266",
+              "bind": {
+                "value": {
+                  "component": "volume",
+                  "field": "level"
+                },
+                "color": {
+                  "component": "volume",
+                  "field": "muted",
+                  "lookup": {
+                    "true": "#ff6a8a",
+                    "default": "#ff7ad9"
+                  }
+                }
+              },
+              "element": "auto.6"
+            },
+            {
+              "type": "group",
+              "x": 42,
+              "y": 54,
+              "w": 164,
+              "h": 164,
+              "gradient": {
+                "angle": 0,
+                "stops": [
+                  [
+                    0,
+                    "#3a2f8a"
+                  ],
+                  [
+                    0.5,
+                    "#1b2260"
+                  ],
+                  [
+                    1,
+                    "#090c22"
+                  ]
+                ]
+              },
+              "radius": 82,
+              "stroke": "#8f9bd0",
+              "borderWidth": 3,
+              "children": [
+                {
+                  "type": "rect",
+                  "x": 78,
+                  "y": 22,
+                  "w": 8,
+                  "h": 120,
+                  "fill": "#9aa6d6",
+                  "radius": 4,
+                  "animation": "spin",
+                  "animationMs": 9000,
+                  "opacity": 0.4,
+                  "element": "auto.8"
+                },
+                {
+                  "type": "rect",
+                  "x": 66,
+                  "y": 66,
+                  "w": 32,
+                  "h": 32,
+                  "fill": "#0a0e26",
+                  "radius": 16,
+                  "stroke": "#9aa6d6",
+                  "borderWidth": 2,
+                  "element": "auto.9"
+                },
+                {
+                  "type": "rect",
+                  "x": 77,
+                  "y": 77,
+                  "w": 10,
+                  "h": 10,
+                  "fill": "#8ff7ff",
+                  "radius": 5,
+                  "element": "auto.10"
+                }
+              ],
+              "element": "auto.7"
+            },
+            {
+              "type": "group",
+              "x": 236,
+              "y": 36,
+              "w": 300,
+              "h": 224,
+              "gradient": {
+                "angle": 0,
+                "stops": [
+                  [
+                    0,
+                    "#2a1f6e"
+                  ],
+                  [
+                    0.5,
+                    "#5a2a8e"
+                  ],
+                  [
+                    1,
+                    "#11153a"
+                  ]
+                ]
+              },
+              "radius": 22,
+              "stroke": "#7c6cff",
+              "borderWidth": 1,
+              "children": [
+                {
+                  "type": "rect",
+                  "x": 74,
+                  "y": 28,
+                  "w": 152,
+                  "h": 152,
+                  "gradient": {
+                    "angle": 0,
+                    "stops": [
+                      [
+                        0,
+                        "#8ff7ff"
+                      ],
+                      [
+                        0.5,
+                        "#8a6cff"
+                      ],
+                      [
+                        1,
+                        "#ff6ad5"
+                      ]
+                    ]
+                  },
+                  "radius": 76,
+                  "opacity": 0.9,
+                  "element": "auto.12"
+                },
+                {
+                  "type": "rect",
+                  "x": 64,
+                  "y": 18,
+                  "w": 172,
+                  "h": 172,
+                  "fill": "transparent",
+                  "radius": 86,
+                  "stroke": "#cfe9ff",
+                  "borderWidth": 2,
+                  "opacity": 0.55,
+                  "element": "auto.13"
+                },
+                {
+                  "type": "rect",
+                  "x": 126,
+                  "y": 80,
+                  "w": 48,
+                  "h": 48,
+                  "fill": "#ffffff",
+                  "radius": 24,
+                  "opacity": 0.9,
+                  "element": "auto.14"
+                }
+              ],
+              "element": "auto.11"
+            },
+            {
+              "type": "spectrum",
+              "x": 552,
+              "y": 48,
+              "w": 280,
+              "h": 200,
+              "bars": 20,
+              "gap": 4,
+              "color": "#b18cff",
+              "barRadius": 3,
+              "when": {
+                "component": "analysis",
+                "available": true,
+                "else": {
+                  "color": "#5b5bd6",
+                  "bars": 14
+                }
+              },
+              "bind": {
+                "values": {
+                  "component": "analysis",
+                  "field": "spectrum"
+                }
+              },
+              "element": "auto.15"
+            },
+            {
+              "type": "text",
+              "x": 236,
+              "y": 272,
+              "w": 330,
+              "h": 28,
+              "color": "#f2f6ff",
+              "size": 21,
+              "weight": 700,
+              "family": "Bahnschrift",
+              "elide": true,
+              "bind": {
+                "text": {
+                  "component": "transport",
+                  "field": "track.title"
+                }
+              },
+              "element": "auto.16"
+            },
+            {
+              "type": "text",
+              "x": 236,
+              "y": 302,
+              "w": 330,
+              "h": 20,
+              "color": "#9fb3e8",
+              "size": 12,
+              "elide": true,
+              "bind": {
+                "text": {
+                  "component": "transport",
+                  "field": "track.artist"
+                }
+              },
+              "element": "auto.17"
+            },
+            {
+              "type": "text",
+              "x": 596,
+              "y": 284,
+              "w": 170,
+              "h": 18,
+              "color": "#8ff7ff",
+              "size": 10,
+              "weight": 600,
+              "family": "Bahnschrift",
+              "align": "right",
+              "letterSpacing": 2,
+              "bind": {
+                "text": {
+                  "component": "transport",
+                  "field": "state"
+                }
+              },
+              "element": "auto.18"
+            },
+            {
+              "type": "slider",
+              "x": 56,
+              "y": 356,
+              "w": 748,
+              "h": 26,
+              "command": "seek.seekTo",
+              "element": "seek.bar",
+              "orientation": "horizontal",
+              "trackThickness": 6,
+              "gradient": {
+                "angle": 90,
+                "stops": [
+                  [
+                    0,
+                    "#5ce1e6"
+                  ],
+                  [
+                    1,
+                    "#b18cff"
+                  ]
+                ]
+              },
+              "track": "#1d2a5c",
+              "thumbColor": "#ffffff",
+              "thumbSize": 14,
+              "live": false,
+              "bind": {
+                "value": {
+                  "component": "transport",
+                  "field": "positionMs"
+                },
+                "max": {
+                  "component": "transport",
+                  "field": "durationMs"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "x": 56,
+              "y": 382,
+              "w": 80,
+              "h": 16,
+              "color": "#8fa3d8",
+              "size": 10,
+              "family": "Consolas",
+              "format": "time",
+              "bind": {
+                "text": {
+                  "component": "transport",
+                  "field": "positionMs"
+                }
+              },
+              "element": "auto.19"
+            },
+            {
+              "type": "text",
+              "x": 724,
+              "y": 382,
+              "w": 80,
+              "h": 16,
+              "color": "#8fa3d8",
+              "size": 10,
+              "family": "Consolas",
+              "align": "right",
+              "format": "time",
+              "bind": {
+                "text": {
+                  "component": "transport",
+                  "field": "durationMs"
+                }
+              },
+              "element": "auto.20"
+            },
+            {
+              "type": "group",
+              "x": 318,
+              "y": 420,
+              "w": 56,
+              "h": 56,
+              "element": "btn.prev",
+              "gradient": {
+                "angle": 0,
+                "stops": [
+                  [
+                    0,
+                    "#3a4680"
+                  ],
+                  [
+                    1,
+                    "#1b2248"
+                  ]
+                ]
+              },
+              "radius": 28,
+              "stroke": "#7f8bb8",
+              "children": [
+                {
+                  "type": "text",
+                  "x": 0,
+                  "y": 0,
+                  "w": 56,
+                  "h": 56,
+                  "text": "◀",
+                  "color": "#dbe6ff",
+                  "size": 14,
+                  "weight": 700,
+                  "family": "Segoe UI Symbol",
+                  "align": "center",
+                  "element": "auto.21"
+                }
+              ],
+              "on": {
+                "click": {
+                  "command": "transport.previous"
+                }
+              }
+            },
+            {
+              "type": "group",
+              "x": 390,
+              "y": 408,
+              "w": 80,
+              "h": 80,
+              "element": "btn.play",
+              "radius": 40,
+              "stroke": "#ffffff",
+              "borderWidth": 2,
+              "children": [
+                {
+                  "type": "text",
+                  "x": 0,
+                  "y": 0,
+                  "w": 80,
+                  "h": 80,
+                  "color": "#081026",
+                  "size": 22,
+                  "weight": 700,
+                  "family": "Segoe UI Symbol",
+                  "align": "center",
+                  "bind": {
+                    "text": {
+                      "component": "transport",
+                      "field": "state",
+                      "lookup": {
+                        "playing": "II",
+                        "default": "▶"
+                      }
+                    }
+                  },
+                  "element": "auto.22"
+                }
+              ],
+              "bind": {
+                "fill": {
+                  "component": "transport",
+                  "field": "state",
+                  "lookup": {
+                    "playing": "#8ff7ff",
+                    "paused": "#5ce1e6",
+                    "default": "#b18cff"
+                  }
+                }
+              },
+              "on": {
+                "click": {
+                  "command": "transport.toggle"
+                }
+              }
+            },
+            {
+              "type": "group",
+              "x": 486,
+              "y": 420,
+              "w": 56,
+              "h": 56,
+              "element": "btn.next",
+              "gradient": {
+                "angle": 0,
+                "stops": [
+                  [
+                    0,
+                    "#3a4680"
+                  ],
+                  [
+                    1,
+                    "#1b2248"
+                  ]
+                ]
+              },
+              "radius": 28,
+              "stroke": "#7f8bb8",
+              "children": [
+                {
+                  "type": "text",
+                  "x": 0,
+                  "y": 0,
+                  "w": 56,
+                  "h": 56,
+                  "text": "▶",
+                  "color": "#dbe6ff",
+                  "size": 14,
+                  "weight": 700,
+                  "family": "Segoe UI Symbol",
+                  "align": "center",
+                  "element": "auto.23"
+                }
+              ],
+              "on": {
+                "click": {
+                  "command": "transport.next"
+                }
+              }
+            },
+            {
+              "type": "group",
+              "x": 120,
+              "y": 420,
+              "w": 130,
+              "h": 42,
+              "element": "lib.btn",
+              "fill": "#14204a",
+              "radius": 14,
+              "stroke": "#35458a",
+              "children": [
+                {
+                  "type": "text",
+                  "x": 0,
+                  "y": 0,
+                  "w": 130,
+                  "h": 42,
+                  "text": "RESCAN",
+                  "color": "#bcd0ff",
+                  "size": 11,
+                  "weight": 600,
+                  "family": "Bahnschrift",
+                  "align": "center",
+                  "letterSpacing": 2,
+                  "element": "auto.24"
+                }
+              ],
+              "on": {
+                "click": {
+                  "command": "library.refresh"
+                }
+              }
+            },
+            {
+              "type": "group",
+              "x": 28,
+              "y": 430,
+              "w": 68,
+              "h": 236,
+              "fill": "#101738",
+              "radius": 20,
+              "stroke": "#35458a",
+              "borderWidth": 1,
+              "children": [
+                {
+                  "type": "group",
+                  "x": 12,
+                  "y": 14,
+                  "w": 44,
+                  "h": 44,
+                  "gradient": {
+                    "angle": 0,
+                    "stops": [
+                      [
+                        0,
+                        "#2ff0c8"
+                      ],
+                      [
+                        1,
+                        "#0f8f8a"
+                      ]
+                    ]
+                  },
+                  "radius": 12,
+                  "stroke": "#a8fff0",
+                  "children": [
+                    {
+                      "type": "text",
+                      "x": 0,
+                      "y": 0,
+                      "w": 44,
+                      "h": 44,
+                      "text": "♪",
+                      "color": "#062a26",
+                      "size": 18,
+                      "family": "Segoe UI Symbol",
+                      "align": "center",
+                      "element": "auto.27"
+                    }
+                  ],
+                  "element": "auto.26"
+                },
+                {
+                  "type": "group",
+                  "x": 12,
+                  "y": 70,
+                  "w": 44,
+                  "h": 44,
+                  "fill": "#16204a",
+                  "radius": 12,
+                  "stroke": "#2f4286",
+                  "children": [
+                    {
+                      "type": "text",
+                      "x": 0,
+                      "y": 0,
+                      "w": 44,
+                      "h": 44,
+                      "text": "○",
+                      "color": "#9fb3e8",
+                      "size": 16,
+                      "family": "Segoe UI Symbol",
+                      "align": "center",
+                      "element": "auto.29"
+                    }
+                  ],
+                  "element": "auto.28"
+                },
+                {
+                  "type": "group",
+                  "x": 12,
+                  "y": 126,
+                  "w": 44,
+                  "h": 44,
+                  "fill": "#16204a",
+                  "radius": 12,
+                  "stroke": "#2f4286",
+                  "children": [
+                    {
+                      "type": "text",
+                      "x": 0,
+                      "y": 0,
+                      "w": 44,
+                      "h": 44,
+                      "text": "≡",
+                      "color": "#9fb3e8",
+                      "size": 16,
+                      "family": "Segoe UI Symbol",
+                      "align": "center",
+                      "element": "auto.31"
+                    }
+                  ],
+                  "element": "auto.30"
+                },
+                {
+                  "type": "group",
+                  "x": 12,
+                  "y": 182,
+                  "w": 44,
+                  "h": 44,
+                  "fill": "#16204a",
+                  "radius": 12,
+                  "stroke": "#2f4286",
+                  "children": [
+                    {
+                      "type": "text",
+                      "x": 0,
+                      "y": 0,
+                      "w": 44,
+                      "h": 44,
+                      "text": "♥",
+                      "color": "#9fb3e8",
+                      "size": 16,
+                      "family": "Segoe UI Symbol",
+                      "align": "center",
+                      "element": "auto.33"
+                    }
+                  ],
+                  "element": "auto.32"
+                }
+              ],
+              "element": "auto.25"
+            },
+            {
+              "type": "group",
+              "x": 120,
+              "y": 486,
+              "w": 540,
+              "h": 216,
+              "gradient": {
+                "angle": 0,
+                "stops": [
+                  [
+                    0,
+                    "#10173a"
+                  ],
+                  [
+                    1,
+                    "#0a0f26"
+                  ]
+                ]
+              },
+              "radius": 18,
+              "stroke": "#33448a",
+              "borderWidth": 1,
+              "children": [
+                {
+                  "type": "text",
+                  "x": 18,
+                  "y": 10,
+                  "w": 200,
+                  "h": 16,
+                  "text": "UP NEXT",
+                  "color": "#8fa3d8",
+                  "size": 10,
+                  "weight": 600,
+                  "family": "Bahnschrift",
+                  "letterSpacing": 2,
+                  "element": "auto.35"
+                },
+                {
+                  "type": "text",
+                  "x": 420,
+                  "y": 10,
+                  "w": 102,
+                  "h": 16,
+                  "color": "#8ff7ff",
+                  "size": 10,
+                  "family": "Consolas",
+                  "align": "right",
+                  "bind": {
+                    "text": {
+                      "component": "queue",
+                      "field": "count"
+                    }
+                  },
+                  "element": "auto.36"
+                },
+                {
+                  "type": "list",
+                  "x": 10,
+                  "y": 32,
+                  "w": 520,
+                  "h": 174,
+                  "rowHeight": 38,
+                  "template": {
+                    "type": "group",
+                    "x": 0,
+                    "y": 0,
+                    "w": 520,
+                    "h": 38,
+                    "radius": 10,
+                    "children": [
+                      {
+                        "type": "rect",
+                        "x": 8,
+                        "y": 7,
+                        "w": 24,
+                        "h": 24,
+                        "gradient": {
+                          "angle": 0,
+                          "stops": [
+                            [
+                              0,
+                              "#8ff7ff"
+                            ],
+                            [
+                              1,
+                              "#b18cff"
+                            ]
+                          ]
+                        },
+                        "radius": 6
+                      },
+                      {
+                        "type": "text",
+                        "x": 44,
+                        "y": 6,
+                        "w": 290,
+                        "h": 16,
+                        "size": 12,
+                        "weight": 600,
+                        "elide": true,
+                        "bind": {
+                          "text": {
+                            "item": "title"
+                          },
+                          "color": {
+                            "item": "playing",
+                            "lookup": {
+                              "true": "#8ff7ff",
+                              "default": "#dbe6ff"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "x": 344,
+                        "y": 7,
+                        "w": 90,
+                        "h": 16,
+                        "color": "#7f93c8",
+                        "size": 10,
+                        "elide": true,
+                        "bind": {
+                          "text": {
+                            "item": "artist"
+                          }
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "x": 448,
+                        "y": 7,
+                        "w": 58,
+                        "h": 16,
+                        "color": "#8fa3d8",
+                        "size": 10,
+                        "family": "Consolas",
+                        "align": "right",
+                        "format": "time",
+                        "bind": {
+                          "text": {
+                            "item": "durationMs"
+                          }
+                        }
+                      }
+                    ],
+                    "bind": {
+                      "fill": {
+                        "item": "playing",
+                        "lookup": {
+                          "true": "#1e3a6e",
+                          "default": "#131c40"
+                        }
+                      }
+                    },
+                    "on": {
+                      "click": {
+                        "command": "queue.jump",
+                        "args": {
+                          "index": "@index"
+                        }
+                      }
+                    }
+                  },
+                  "bind": {
+                    "items": {
+                      "component": "queue",
+                      "field": "items"
+                    }
+                  },
+                  "element": "queue.list",
+                  "gap": 4,
+                  "scroll": true
+                }
+              ],
+              "element": "auto.34"
+            },
+            {
+              "type": "text",
+              "x": 672,
+              "y": 476,
+              "w": 150,
+              "h": 14,
+              "text": "VOLUME",
+              "color": "#8fa3d8",
+              "size": 9,
+              "weight": 600,
+              "family": "Bahnschrift",
+              "align": "center",
+              "letterSpacing": 2,
+              "element": "auto.37"
+            },
+            {
+              "type": "dial",
+              "x": 672,
+              "y": 496,
+              "w": 150,
+              "h": 150,
+              "command": "volume.setLevel",
+              "element": "vol.dial",
+              "startAngle": -135,
+              "sweep": 270,
+              "thickness": 12,
+              "color": "#8ff7ff",
+              "track": "#1c2a5c",
+              "sensitivity": 150,
+              "live": true,
+              "smooth": 120,
+              "bind": {
+                "value": {
+                  "component": "volume",
+                  "field": "level"
+                }
+              }
+            },
+            {
+              "type": "rect",
+              "x": 729,
+              "y": 553,
+              "w": 36,
+              "h": 36,
+              "fill": "#16204a",
+              "radius": 18,
+              "stroke": "#8ff7ff",
+              "borderWidth": 1,
+              "element": "auto.38"
+            }
+          ]
+        }
+      ],
+      "on": {
+        "drag": {
+          "command": "window.move"
+        }
+      }
+    },
+    {
+      "type": "group",
+      "x": 978,
+      "y": 104,
+      "w": 140,
+      "h": 170,
+      "element": "card.a",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#b06cff"
+          ],
+          [
+            1,
+            "#5a2ae0"
+          ]
+        ]
+      },
+      "radius": 18,
+      "stroke": "#e6d4ff",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "rect",
+          "x": 40,
+          "y": 44,
+          "w": 60,
+          "h": 60,
+          "fill": "#7a3cf0",
+          "radius": 12,
+          "stroke": "#e6d4ff",
+          "borderWidth": 2,
+          "rotation": 14,
+          "element": "auto.39"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 126,
+          "w": 140,
+          "h": 22,
+          "text": "PACKS",
+          "color": "#f0e4ff",
+          "size": 10,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 2,
+          "element": "auto.40"
+        }
+      ],
+      "rotation": -6
+    },
+    {
+      "type": "group",
+      "x": 1124,
+      "y": 136,
+      "w": 120,
+      "h": 140,
+      "element": "card.b",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#3cf0d4"
+          ],
+          [
+            1,
+            "#0c8f8a"
+          ]
+        ]
+      },
+      "radius": 16,
+      "stroke": "#c8fff6",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "rect",
+          "x": 36,
+          "y": 34,
+          "w": 48,
+          "h": 48,
+          "fill": "#1fb8ac",
+          "radius": 10,
+          "stroke": "#d2fffa",
+          "borderWidth": 2,
+          "rotation": 14,
+          "element": "auto.41"
+        }
+      ],
+      "rotation": 4
+    },
+    {
+      "type": "group",
+      "x": 1252,
+      "y": 170,
+      "w": 100,
+      "h": 112,
+      "element": "card.c",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#4aa8ff"
+          ],
+          [
+            1,
+            "#1a4ad8"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#d4e8ff",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "rect",
+          "x": 28,
+          "y": 30,
+          "w": 44,
+          "h": 44,
+          "fill": "#2a72e8",
+          "radius": 9,
+          "stroke": "#e0f0ff",
+          "borderWidth": 2,
+          "rotation": 14,
+          "element": "auto.42"
+        }
+      ],
+      "rotation": -3
+    },
+    {
+      "type": "text",
+      "x": 956,
+      "y": 296,
+      "w": 240,
+      "h": 18,
+      "element": "packs.caption",
+      "text": "THEME PACKS",
+      "color": "#a8b8ee",
+      "size": 11,
+      "weight": 600,
+      "family": "Bahnschrift",
+      "letterSpacing": 2
+    },
+    {
+      "type": "group",
+      "x": 956,
+      "y": 322,
+      "w": 132,
+      "h": 92,
+      "element": "pack.retro",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#3d3126"
+          ],
+          [
+            1,
+            "#1c1814"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#a58a54",
+      "borderWidth": 1,
+      "children": [
+        {
+          "type": "rect",
+          "x": 12,
+          "y": 10,
+          "w": 108,
+          "h": 44,
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#d9b169"
+              ],
+              [
+                1,
+                "#2a5a5c"
+              ]
+            ]
+          },
+          "radius": 8,
+          "element": "auto.43"
+        },
+        {
+          "type": "text",
+          "x": 6,
+          "y": 62,
+          "w": 120,
+          "h": 18,
+          "text": "RETRO DECK",
+          "color": "#f0d9a8",
+          "size": 9,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "element": "auto.44"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "x": 1100,
+      "y": 322,
+      "w": 132,
+      "h": 92,
+      "element": "pack.holo",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#1e2a5c"
+          ],
+          [
+            1,
+            "#0e1230"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#5c6cff",
+      "borderWidth": 1,
+      "children": [
+        {
+          "type": "rect",
+          "x": 12,
+          "y": 10,
+          "w": 108,
+          "h": 44,
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#5ce1e6"
+              ],
+              [
+                1,
+                "#ff5ce1"
+              ]
+            ]
+          },
+          "radius": 8,
+          "element": "auto.45"
+        },
+        {
+          "type": "text",
+          "x": 6,
+          "y": 62,
+          "w": 120,
+          "h": 18,
+          "text": "HOLO BLOOM",
+          "color": "#b8e6ff",
+          "size": 9,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "element": "auto.46"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "x": 1244,
+      "y": 322,
+      "w": 132,
+      "h": 92,
+      "element": "pack.eco",
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#16305c"
+          ],
+          [
+            1,
+            "#0c1634"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#4ad0c0",
+      "borderWidth": 1,
+      "children": [
+        {
+          "type": "rect",
+          "x": 12,
+          "y": 10,
+          "w": 108,
+          "h": 44,
+          "gradient": {
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#8ff7ff"
+              ],
+              [
+                1,
+                "#b18cff"
+              ]
+            ]
+          },
+          "radius": 8,
+          "element": "auto.47"
+        },
+        {
+          "type": "text",
+          "x": 6,
+          "y": 62,
+          "w": 120,
+          "h": 18,
+          "text": "ECOSYSTEM",
+          "color": "#8ff7ff",
+          "size": 9,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "element": "auto.48"
+        }
+      ]
+    },
+    {
+      "element": "part.diagram",
+      "type": "part",
+      "x": 956,
+      "y": 436,
+      "w": 432,
+      "h": 392,
+      "source": "interface/diagram.theme"
+    }
+  ]
+}

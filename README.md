@@ -12,7 +12,7 @@
 
 **A Windows-first, theme-driven music player.** Nyx re-envisions the Winamp skin culture as a Rainmeter-style architecture: a stable media core owns audio, library and state, while the entire interface — window silhouette, layout, controls, playlists, visualisers, 3D scenes, animation and interaction — is supplied by installable theme packs.
 
-> **Status: POC — functional local player.** `nyx-core` plays MP3/FLAC/WAV files through miniaudio, reads tags with TagLib and serves state and commands on `\\.\pipe\nyx-core` (contract 0.2). `nyx-host` connects to it and renders a working player: transport, seek, volume and queue. Next up: the theme manager and binding model, then theme packs built around the three mockups. SQLite persistence, playlists, SMTC and audio analysis are not wired yet.
+> **Status: POC — functional local player with a theme manager.** `nyx-core` plays MP3/FLAC/WAV files through miniaudio, reads tags with TagLib and serves state and commands on `\\.\pipe\nyx-core` (contract 0.2). `nyx-host` connects to it, validates theme packs, compiles them to QML and renders them, with hot reload of the active pack. Three bundled packs implement the three mockups. SQLite persistence, playlists, SMTC, audio analysis and the native translucent-window work are not wired yet.
 
 ---
 
@@ -73,15 +73,24 @@ CMakeLists.txt            top-level build; core always, host when Qt 6 is found;
 CMakePresets.json         windows-debug / windows-release (Ninja, MSVC x64)
 docs/mockups/             the three concept images above
 third_party/miniaudio/    vendored miniaudio 0.11.26 (single header, public domain / MIT-0)
+themes/                   bundled theme packs (retro-deck, holo-bloom, ecosystem)
 src/
   api/nyx_api.h           shared contract 0.2: NDJSON messages, commands, state names
+  api/nyx_theme.h         theme contract api 1.0: pack layout, document schema, primitives
   core/                   nyx-core — out-of-process player core (Qt-free)
     main.cpp              CLI, main loop, command handling, JSON events
     player.h/.cpp         miniaudio engine, library scan, queue, transport, seeking
     channel.h/.cpp        Windows named-pipe server (newline-delimited JSON)
   host/                   nyx-host — Qt Quick theme host (QML module Nyx.Host)
+    main.cpp              CLI (--theme, --validate, --list-themes, --screenshot), GUI startup
     playerclient.h/.cpp   QLocalSocket client mirroring the core's state for QML
-    qml/FallbackSurface.qml  built-in player surface, compiled into the host
+    thememanager.h/.cpp   pack discovery, validation, compilation, window swap, hot reload
+    themebuilder.h/.cpp   theme documents -> diagnostics, load report and generated QML
+    themecatalog.h/.cpp   the component/field/command catalogue themes bind against
+    themebridge.h/.cpp    runtime bridge behind the generated QML (models, commands, availability)
+    qml/Nyx*.qml          standard-tier primitives (rect, group, text, image, ring,
+                          dial, slider, spectrum, list)
+    qml/FallbackSurface.qml, FallbackSlot.qml  built-in surface and slot dock
 ```
 
 `theme_driven_music_player_project_brief.docx` sits alongside the source tree but is ignored by Git: it is the working architecture document, kept local.
@@ -110,6 +119,44 @@ build\debug\nyx-host.exe
 
 `nyx-core` indexes `.mp3`, `.flac` and `.wav` files under `--music` (default `%USERPROFILE%\Music`), opens the audio device and serves `\\.\pipe\nyx-core`. `nyx-host` connects and retries every second until the core is up, so either process can be started or restarted independently. The host only displays what the core reports; every control is a command on the pipe (see `src/api/nyx_api.h` for the contract).
 
+With no `--theme`, the host loads the first valid pack in `<exe>/themes` or `%APPDATA%/Nyx/themes`, and falls back to the built-in surface when none is usable.
+
+## Themes
+
+`nyx-host` accepts a pack id or a directory. From the repo root:
+
+```bat
+build\debug\nyx-host.exe --list-themes --themes-dir themes
+build\debug\nyx-host.exe --validate themes\retro-deck
+build\debug\nyx-host.exe --theme themes\retro-deck
+build\debug\nyx-host.exe --screenshot shot.png --screenshot-delay 2000 --theme themes\holo-bloom
+```
+
+Bundled packs, mirroring the three mockups above:
+
+<table>
+  <tr>
+    <td><img src="themes/retro-deck/assets/preview.png" alt="Retro-Futurist Deck theme" width="330"></td>
+    <td><img src="themes/holo-bloom/assets/preview.png" alt="Holo Bloom theme" width="330"></td>
+    <td><img src="themes/ecosystem/assets/preview.png" alt="Theme Ecosystem theme" width="330"></td>
+  </tr>
+  <tr>
+    <td><b>Retro-Futurist Deck</b> (<code>nyx.retro-deck</code>) — bronze cassette deck with VU rings, spinning reels, spinning disc, master dial and queue.</td>
+    <td><b>Holo Bloom</b> (<code>nyx.holo-bloom</code>) — navy glass panels, neon gradient sliders, a centre bloom, EQ sliders and a queue (library slot declared absent).</td>
+    <td><b>Theme Ecosystem</b> (<code>nyx.ecosystem</code>) — indigo deck in a chrome frame, pack cards and a diagram drawn by a <code>part</code> document.</td>
+  </tr>
+</table>
+
+A pack is a directory (or extracted `.nyx` ZIP) holding `manifest.json`, `interface/main.theme`, optional `interface/*.theme` parts and `assets/`. The standard-tier document is a declarative JSON element tree bound to the component catalogue; `src/api/nyx_theme.h` carries the schema comment and `src/host/themecatalog.cpp` is the authoritative list of components, fields and commands the host currently implements. `--validate` hashes nothing and renders nothing: it prints the load report (counts, filled/absent/substituted slots, notes) or located errors, one per line with `file:line`.
+
+- **Slots:** `transport`, `volume`, `seek`, `queue`, `library`, `window`. Each is mapped to element ids by the theme, marked `"absent"` on purpose, or filled by the built-in fallback dock (noted in the report).
+- **Bindings:** `{"component", "field"}` with optional `lookup` or `scale`; `{"item", "field"}` inside a list template. `when` swaps properties when a component is unavailable (`analysis` and `playlists` are currently unavailable, so spectra fall back to idle bars).
+- **Controls:** rect, group, text, image, ring, dial, slider, spectrum, list and part, compiled to the `Nyx.Host` QML primitives and wired to `themebridge`. Colours, gradients, `animation` presets (`spin`, `pulse`, `breathe`, `flicker`) and events (`click`, `press`, `release`, `drag` for `window.move`) stay inside the same document.
+- **Hot reload:** while running without `--no-watch`, saving any file of the active pack re-validates and rebuilds it; an invalid save is rejected with the located error and the previous theme stays on screen.
+- **Generated QML:** each build is written to `%LOCALAPPDATA%/Nyx/Nyx/cache/generated/<id>.<generation>.qml` and fed to the QML engine with that file as its base URL, so reports and error locations point at something you can open.
+
+Themes mirror the mockups at mockup fidelity; within the current catalogue `analysis.spectrum` is unavailable, the `playlists` component and several catalogue commands (queue repeat/shuffle/reorder, library search, window opacity/resize/shape, source switching) are declared but not yet served by the core. State and library live only in memory in `nyx-core`.
+
 ## Roadmap
 
 The prototype plan is a set of throwaway spikes scored against fixed pass conditions, not a product backlog:
@@ -126,7 +173,7 @@ The prototype plan is a set of throwaway spikes scored against fixed pass condit
 | H. Authoring loop | Save-to-screen under a second while playing, with no audio artefact. |
 | J. Distribution | Clean Windows package that installs and launches without a toolchain. |
 
-Spike I (sign-in surface) stays on hold; the deferred account route needs no embedded browser for playback. The component and binding contract is written before any theme system, and the spikes check the contract rather than vote on the engine.
+Spike I (sign-in surface) stays on hold; the deferred account route needs no embedded browser for playback. The component and binding contract is written before any theme system, and the spikes check the contract rather than vote on the engine. The bundled packs currently exercise B (validate/reject with located errors), E (declarative bindings without scripting), F (`when` degradation for unavailable `analysis`) and H (save-to-screen hot reload while playing) in miniature; A, C, D, G and J remain open.
 
 ## Licence
 

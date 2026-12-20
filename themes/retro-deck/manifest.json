@@ -1,0 +1,10 @@
+{
+  "id": "nyx.retro-deck",
+  "name": "Retro-Futurist Deck",
+  "version": "1.0.0",
+  "api": "1.0",
+  "tier": "standard",
+  "entry": "interface/main.theme",
+  "description": "Warm bronze and teal cassette-deck hardware with VU meters, spinning reels and an amber master dial.",
+  "preview": "assets/preview.png"
+}

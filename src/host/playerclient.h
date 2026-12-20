@@ -22,6 +22,7 @@ class PlayerClient : public QObject
     Q_PROPERTY(qint64 positionMs READ positionMs NOTIFY stateChanged)
     Q_PROPERTY(qint64 durationMs READ durationMs NOTIFY stateChanged)
     Q_PROPERTY(bool hasTrack READ hasTrack NOTIFY stateChanged)
+    Q_PROPERTY(qint64 trackId READ trackId NOTIFY stateChanged)
     Q_PROPERTY(QString title READ title NOTIFY stateChanged)
     Q_PROPERTY(QString artist READ artist NOTIFY stateChanged)
     Q_PROPERTY(QString album READ album NOTIFY stateChanged)
@@ -34,6 +35,7 @@ class PlayerClient : public QObject
 
 public:
     explicit PlayerClient(QObject* parent = nullptr);
+    ~PlayerClient() override;
 
     bool connected() const { return connected_; }
     QString coreVersion() const { return coreVersion_; }
@@ -41,6 +43,7 @@ public:
     qint64 positionMs() const { return positionMs_; }
     qint64 durationMs() const { return durationMs_; }
     bool hasTrack() const { return hasTrack_; }
+    qint64 trackId() const { return trackId_; }
     QString title() const { return title_; }
     QString artist() const { return artist_; }
     QString album() const { return album_; }
@@ -92,6 +95,7 @@ private:
     qint64 positionMs_ = 0;
     qint64 durationMs_ = 0;
     bool hasTrack_ = false;
+    qint64 trackId_ = 0;
     QString title_;
     QString artist_;
     QString album_;
