@@ -1,6 +1,6 @@
 # Nyx
 
-![status](https://img.shields.io/badge/status-scaffolding-orange)
+![status](https://img.shields.io/badge/status-POC%20player-brightgreen)
 ![Qt 6.12 LTS](https://img.shields.io/badge/Qt-6.12%20LTS-41CD52?logo=qt&logoColor=white)
 ![Qt Quick 3D](https://img.shields.io/badge/Qt%20Quick-3D-41CD52?logo=qt&logoColor=white)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
@@ -12,7 +12,7 @@
 
 **A Windows-first, theme-driven music player.** Nyx re-envisions the Winamp skin culture as a Rainmeter-style architecture: a stable media core owns audio, library and state, while the entire interface — window silhouette, layout, controls, playlists, visualisers, 3D scenes, animation and interaction — is supplied by installable theme packs.
 
-> **Status: pre-implementation.** The architecture brief is settled, Qt 6.12.1 LTS is installed, and the repository holds the build scaffold with two placeholder executables that both build and run. No audio, loader or theme format exists yet.
+> **Status: POC — functional local player.** `nyx-core` plays MP3/FLAC/WAV files through miniaudio, reads tags with TagLib and serves state and commands on `\\.\pipe\nyx-core` (contract 0.2). `nyx-host` connects to it and renders a working player: transport, seek, volume and queue. Next up: the theme manager and binding model, then theme packs built around the three mockups. SQLite persistence, playlists, SMTC and audio analysis are not wired yet.
 
 ---
 
@@ -37,7 +37,7 @@ Four properties carry the design:
 | 3D and shaders | Qt Quick 3D (`RuntimeLoader` for glTF/GLB), `ShaderEffect`/`CustomShader` via Qt Shader Tools | Models arrive as files, not build artefacts; RHI resolves to Direct3D 11 on Windows. |
 | Native windowing | Win32 on the `QWindow::winId()` HWND: `QAbstractNativeEventFilter`, `WM_NCHITTEST`, `WM_DPICHANGED`, DWM corner and blur APIs | Per-pixel translucent silhouettes with real hit testing need the message loop, not an engine's window abstraction. |
 | Player core | C++20, Qt-free, separate process | Owns WASAPI output, library, queue, playlists and SMTC. No UI toolkit header allowed. |
-| Audio and metadata | WASAPI (candidate alternatives: miniaudio, or rodio/cubeb if the core ever moves to Rust), TagLib, SQLite | Windows-first makes direct WASAPI serious; all still open for selection and licence review. |
+| Audio and metadata | miniaudio 0.11.26 (vendored single header: WASAPI output plus MP3/FLAC/WAV decoding), TagLib 2.3.2 (fetched at configure time), SQLite (planned for the library index) | Hand-rolling the audio device and decoders is the one thing not worth doing; TagLib covers ID3/FLAC/Vorbis/MP4/RIFF tags. |
 | Theme scripting | Sandboxed Lua, optional | Interactions only. Standard-tier themes are declarative and require no code; raw QML is reserved for an explicitly trusted tier. |
 | Distribution | `windeployqt` dynamic build | Relocatable DLLs, which is also the form LGPL compliance prefers. |
 
@@ -69,21 +69,26 @@ Exploratory concept images, not specifications — they exist to show the range 
 ## Repository layout
 
 ```
-CMakeLists.txt            top-level build; core always, host when Qt 6 is found
+CMakeLists.txt            top-level build; core always, host when Qt 6 is found; fetches TagLib
 CMakePresets.json         windows-debug / windows-release (Ninja, MSVC x64)
 docs/mockups/             the three concept images above
+third_party/miniaudio/    vendored miniaudio 0.11.26 (single header, public domain / MIT-0)
 src/
-  api/nyx_api.h           shared contract: version constants; nothing else yet
+  api/nyx_api.h           shared contract 0.2: NDJSON messages, commands, state names
   core/                   nyx-core — out-of-process player core (Qt-free)
+    main.cpp              CLI, main loop, command handling, JSON events
+    player.h/.cpp         miniaudio engine, library scan, queue, transport, seeking
+    channel.h/.cpp        Windows named-pipe server (newline-delimited JSON)
   host/                   nyx-host — Qt Quick theme host (QML module Nyx.Host)
-  host/qml/               built-in fallback surface, compiled into the host
+    playerclient.h/.cpp   QLocalSocket client mirroring the core's state for QML
+    qml/FallbackSurface.qml  built-in player surface, compiled into the host
 ```
 
 `theme_driven_music_player_project_brief.docx` sits alongside the source tree but is ignored by Git: it is the working architecture document, kept local.
 
 ## Building
 
-Requirements: Windows 11, Visual Studio with the MSVC x64 toolchain and bundled CMake/Ninja, and Qt 6.12 LTS with the MSVC kit (installed: `C:\Qt\6.12.1\msvc2022_64`, with Qt Quick, Qt Quick 3D, Qt Shader Tools and Quick Timeline). The user environment variable `QTDIR` points at the kit and the presets feed it to `CMAKE_PREFIX_PATH`.
+Requirements: Windows 11, Visual Studio with the MSVC x64 toolchain and bundled CMake/Ninja, and Qt 6.12 LTS with the MSVC kit (installed: `C:\Qt\6.12.1\msvc2022_64`, with Qt Quick, Qt Quick 3D, Qt Shader Tools and Quick Timeline). The user environment variable `QTDIR` points at the kit and the presets feed it to `CMAKE_PREFIX_PATH`. The first configure clones TagLib v2.3.2 into the build tree (network needed once); miniaudio is vendored in `third_party/`.
 
 From an **x64 Native Tools Command Prompt for VS**:
 
@@ -93,7 +98,17 @@ cmake --build --preset windows-debug
 ```
 
 - `build/debug/src/core/nyx-core.exe` — Qt-free core; builds even with no Qt installed (configuration prints a notice and skips `nyx-host` when Qt 6.12 is absent).
-- `build/debug/nyx-host.exe` — Qt Quick host; shows the built-in fallback surface (`Nyx.Host` / `FallbackSurface.qml`) until the theme loader exists. It needs Qt's `bin` directory on `PATH` to find the DLLs, e.g. `set PATH=%QTDIR%\bin;%PATH%` before launching from a build prompt.
+- `build/debug/nyx-host.exe` — Qt Quick host; needs Qt's `bin` directory on `PATH` to find the DLLs, e.g. `set PATH=%QTDIR%\bin;%PATH%` before launching from a build prompt.
+
+## Running the POC
+
+```bat
+set PATH=%QTDIR%\bin;%PATH%
+build\debug\src\core\nyx-core.exe --music D:\path\to\music
+build\debug\nyx-host.exe
+```
+
+`nyx-core` indexes `.mp3`, `.flac` and `.wav` files under `--music` (default `%USERPROFILE%\Music`), opens the audio device and serves `\\.\pipe\nyx-core`. `nyx-host` connects and retries every second until the core is up, so either process can be started or restarted independently. The host only displays what the core reports; every control is a command on the pipe (see `src/api/nyx_api.h` for the contract).
 
 ## Roadmap
 

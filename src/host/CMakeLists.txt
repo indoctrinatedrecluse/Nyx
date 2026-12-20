@@ -5,10 +5,12 @@
 # (Nyx.Host) and loaded by module name. Theme files will never go through this
 # module: they are loaded from disk at runtime by the theme loader.
 
-find_package(Qt6 ${NYX_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick Quick3D ShaderTools)
+find_package(Qt6 ${NYX_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick Quick3D ShaderTools Network)
 
 qt_add_executable(nyx_host
     main.cpp
+    playerclient.h
+    playerclient.cpp
 )
 
 qt_add_qml_module(nyx_host
@@ -25,6 +27,7 @@ target_link_libraries(nyx_host PRIVATE
     Qt6::Qml
     Qt6::Quick
     Qt6::Quick3D
+    Qt6::Network
 )
 
 set_target_properties(nyx_host PROPERTIES

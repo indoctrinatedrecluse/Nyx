@@ -10,8 +10,23 @@
 // This header is the only thing both sides include. Core internals must never
 // leak into the host, and the host must never be a dependency of the core.
 //
-// Still to define here: the message envelope, the component catalogue and the
-// binding vocabulary. See the project brief, sections 3.1 to 3.5.
+// Wire format (contract 0.x): newline-delimited UTF-8 JSON objects, one per
+// line, in both directions.
+//
+//   core -> host   {"t":"hello","contract":"0.2","core":"0.1.0"}
+//                  {"t":"state","state":"playing", "positionMs", "durationMs",
+//                   "volume", "muted", "queueIndex", "queueCount",
+//                   "track": {id,title,artist,album,durationMs,path} | null}
+//                  {"t":"queue","index":N,"items":[track...]}
+//                  {"t":"library","folder":"...","items":[track...]}
+//   host -> core   {"t":"cmd","name":"transport.toggle"}
+//                  {"t":"cmd","name":"seek.to","value":12500}
+//                  {"t":"cmd","name":"library.scan","path":"D:\\Music"}
+//
+// State events are pushed while attached (about 10 Hz); queue and library are
+// pushed whenever they change. See the project brief, sections 3.1 to 3.5.
+//
+// Still to define here: the component catalogue and the binding vocabulary.
 
 #include <cstdint>
 
@@ -20,6 +35,45 @@ namespace nyx::api {
 // Contract version, not the theme schema version. A major bump is a breaking
 // change for any host; the theme API range is versioned with the schema.
 inline constexpr std::uint32_t kContractMajor = 0;
-inline constexpr std::uint32_t kContractMinor = 1;
+inline constexpr std::uint32_t kContractMinor = 2;
+
+// Local channel endpoint. The named pipe is \\.\pipe\<kPipeName> on Windows.
+inline constexpr const char* kPipeName = "nyx-core";
+
+// Message types ("t" field).
+inline constexpr const char* kMsgHello = "hello";
+inline constexpr const char* kMsgState = "state";
+inline constexpr const char* kMsgQueue = "queue";
+inline constexpr const char* kMsgLibrary = "library";
+inline constexpr const char* kMsgCommand = "cmd";
+
+// Playback states ("state" field of a state message).
+inline constexpr const char* kStateStopped = "stopped";
+inline constexpr const char* kStatePlaying = "playing";
+inline constexpr const char* kStatePaused = "paused";
+
+// Commands ("name" field of a cmd message). A command carries at most one
+// "value" (number) or "path"/"text" (string).
+namespace cmd {
+
+inline constexpr const char* kTransportPlay = "transport.play";
+inline constexpr const char* kTransportPause = "transport.pause";
+inline constexpr const char* kTransportToggle = "transport.toggle";
+inline constexpr const char* kTransportStop = "transport.stop";
+inline constexpr const char* kTransportNext = "transport.next";
+inline constexpr const char* kTransportPrev = "transport.prev";
+
+inline constexpr const char* kSeekTo = "seek.to";    // value = position in ms
+inline constexpr const char* kSeekBy = "seek.by";    // value = delta in ms
+
+inline constexpr const char* kVolumeSet = "volume.set";   // value = 0.0 .. 1.0
+inline constexpr const char* kVolumeMute = "volume.mute"; // value = 0 | 1
+
+inline constexpr const char* kQueuePlayIndex = "queue.playIndex"; // value = index in queue
+
+inline constexpr const char* kLibraryScan = "library.scan";   // path = folder to index
+inline constexpr const char* kLibraryRefresh = "library.refresh";
+
+}  // namespace cmd
 
 }  // namespace nyx::api

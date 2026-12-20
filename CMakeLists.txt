@@ -11,6 +11,24 @@ set(NYX_QT_MIN_VERSION 6.12)
 
 option(NYX_BUILD_HOST "Build the Qt Quick theme host (requires Qt 6.12 LTS)" ON)
 
+include(FetchContent)
+
+# TagLib: audio metadata (ID3, FLAC, Vorbis, MP4, RIFF). Built statically and
+# pinned; options are forced before MakeAvailable so it stays a library only.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_BINDINGS OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WITH_ZLIB OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    taglib
+    GIT_REPOSITORY https://github.com/taglib/taglib.git
+    GIT_TAG v2.3.2
+    GIT_SHALLOW TRUE
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(taglib)
+
 add_subdirectory(src/core)
 
 if(NYX_BUILD_HOST)
