@@ -65,6 +65,30 @@ void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
         if (player_) player_->previous();
     } else if (command == QLatin1String("queue.jump")) {
         if (player_) player_->playIndex(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("queue.cycleRepeat")) {
+        if (player_) player_->cycleRepeat();
+    } else if (command == QLatin1String("queue.toggleShuffle")) {
+        if (player_) player_->toggleShuffle();
+    } else if (command == QLatin1String("queue.dequeue")) {
+        if (player_) player_->dequeue(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("transport.cycleSleep")) {
+        if (player_) player_->cycleSleep();
+    } else if (command == QLatin1String("equalizer.toggle")) {
+        if (player_) player_->toggleEqualizer();
+    } else if (command == QLatin1String("equalizer.setBand")) {
+        if (player_)
+            player_->setEqualizerBand(args.value(QStringLiteral("band")).toInt(),
+                                      args.value(QStringLiteral("value")).toDouble());
+    } else if (command == QLatin1String("equalizer.setPreamp")) {
+        if (player_) player_->setEqualizerPreamp(args.value(QStringLiteral("value")).toDouble());
+    } else if (command == QLatin1String("equalizer.setBalance")) {
+        if (player_) player_->setEqualizerBalance(args.value(QStringLiteral("value")).toDouble());
+    } else if (command == QLatin1String("equalizer.nextPreset")) {
+        if (player_) player_->nextEqualizerPreset();
+    } else if (command == QLatin1String("equalizer.previousPreset")) {
+        if (player_) player_->previousEqualizerPreset();
+    } else if (command == QLatin1String("equalizer.reset")) {
+        if (player_) player_->resetEqualizer();
     } else if (command == QLatin1String("volume.setLevel")) {
         if (player_) player_->setVolume(args.value(QStringLiteral("level")).toDouble());
     } else if (command == QLatin1String("volume.setMuted")) {

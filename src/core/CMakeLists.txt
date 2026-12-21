@@ -3,17 +3,24 @@
 # without a UI toolkit present.
 #
 # Dependencies: miniaudio (vendored single header, audio device + MP3/FLAC/WAV
-# decoding) and TagLib (fetched at configure time, metadata tags).
+# decoding), stb_vorbis (Ogg Vorbis, fetched at configure time), libopus (Ogg
+# Opus, fetched at configure time) and TagLib (fetched at configure time,
+# metadata tags).
 
 add_executable(nyx_core
     main.cpp
     player.cpp
     channel.cpp
+    decoder.cpp
+    ogg_opus.cpp
+    vorbis_bridge.c
+    "${NYX_STB_VORBIS_FILE}"
 )
 
 target_include_directories(nyx_core PRIVATE
     ${PROJECT_SOURCE_DIR}/src/api
     ${PROJECT_SOURCE_DIR}/third_party/miniaudio
+    ${NYX_STB_VORBIS_DIR}
     # TagLib only publishes INSTALL_INTERFACE include dirs; in the build tree we
     # point at its headers (taglib/ and taglib/toolkit/) and the generated
     # taglib_config.h ourselves.
@@ -22,7 +29,9 @@ target_include_directories(nyx_core PRIVATE
     ${taglib_BINARY_DIR}
 )
 
-target_link_libraries(nyx_core PRIVATE tag)
+target_compile_definitions(nyx_core PRIVATE MA_NO_ENCODING)
+
+target_link_libraries(nyx_core PRIVATE tag opus)
 
 if(WIN32)
     target_compile_definitions(nyx_core PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)

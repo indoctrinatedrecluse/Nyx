@@ -776,7 +776,7 @@ bool Builder::buildBindingExpr(const QJsonObject& b, const TargetSpec& spec, boo
         const QString fname = b.value(QStringLiteral("field")).toString();
         const ComponentInfo* comp = findComponent(cname);
         if (!comp) {
-            *err = QStringLiteral("unknown component \"%1\" (catalogue: transport, queue, volume, seek, library, playlists, analysis, source, window)").arg(cname);
+            *err = QStringLiteral("unknown component \"%1\" (catalogue: transport, queue, volume, equalizer, seek, library, playlists, analysis, source, window)").arg(cname);
             return false;
         }
         const FieldInfo* f = findField(*comp, fname);
@@ -797,6 +797,23 @@ bool Builder::buildBindingExpr(const QJsonObject& b, const TargetSpec& spec, boo
             report_.notes.append(QStringLiteral("%1: component \"%2\" is unavailable (%3); constant %4 substituted")
                                      .arg(where, cname, comp->note.isEmpty() ? QStringLiteral("unavailable") : comp->note, sourceExpr));
         }
+    }
+    // A list field can be indexed into a single numeric value: e.g.
+    // { "component": "equalizer", "field": "bands", "index": 3 }.
+    if (b.contains(QStringLiteral("index"))) {
+        if (sourceKind != ValueKind::List) {
+            *err = QStringLiteral("\"index\" needs a list field");
+            return false;
+        }
+        const QJsonValue indexValue = b.value(QStringLiteral("index"));
+        const double indexNumber = indexValue.toDouble(-1);
+        if (!indexValue.isDouble() || indexNumber < 0 || indexNumber > 65535
+            || indexNumber != static_cast<double>(static_cast<int>(indexNumber))) {
+            *err = QStringLiteral("\"index\" must be a whole number (the element position in the list)");
+            return false;
+        }
+        sourceExpr = QStringLiteral("((%1)[%2] || 0)").arg(sourceExpr, qmlNumber(indexNumber));
+        sourceKind = ValueKind::Number;
     }
     if (b.contains(QStringLiteral("lookup")) && b.contains(QStringLiteral("scale"))) {
         *err = QStringLiteral("a binding cannot use both \"lookup\" and \"scale\"");
@@ -1259,16 +1276,83 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         }
     }
 
-    auto resolveValueCommand = [&](const QString& cmd, QString* argName) -> bool {
-        const CommandInfo* info = findCommand(cmd);
-        if (!info) { error(file, findKeyLine(raw, QStringLiteral("command")), where + QStringLiteral(".command"), QStringLiteral("unknown command \"%1\"").arg(cmd)); return false; }
-        if (!info->supported) { error(file, findKeyLine(raw, QStringLiteral("command")), where + QStringLiteral(".command"), QStringLiteral("command \"%1\" is %2").arg(cmd, info->note.isEmpty() ? QStringLiteral("not available") : info->note)); return false; }
-        if (info->args.size() != 1 || info->args.at(0).kind != ValueKind::Number) {
-            error(file, findKeyLine(raw, QStringLiteral("command")), where + QStringLiteral(".command"),
-                  QStringLiteral("command \"%1\" cannot be driven by a slider or dial (needs one numeric argument)").arg(cmd));
+    // A value command (slider/dial) is either a name ("volume.setLevel") or an
+    // object with fixed extra arguments: {"command": "equalizer.setBand",
+    // "args": {"band": 3}}. The dragged value fills the single numeric argument
+    // not supplied in "args". The result is a nyx.invoke(...) call using `v`.
+    QString valueCommandCall;
+    auto resolveValueCommand = [&]() -> bool {
+        const int cmdLine = findKeyLine(raw, QStringLiteral("command"));
+        const QJsonValue value = el.value(QStringLiteral("command"));
+        QString cmd;
+        QJsonObject extra;
+        if (value.isString()) {
+            cmd = value.toString();
+        } else if (value.isObject()) {
+            const QJsonObject obj = value.toObject();
+            if (!obj.value(QStringLiteral("command")).isString()) {
+                error(file, cmdLine, where + QStringLiteral(".command"),
+                      QStringLiteral("command object needs a \"command\" string"));
+                return false;
+            }
+            cmd = obj.value(QStringLiteral("command")).toString();
+            const QJsonValue argsValue = obj.value(QStringLiteral("args"));
+            if (!argsValue.isUndefined() && !argsValue.isNull() && !argsValue.isObject()) {
+                error(file, cmdLine, where + QStringLiteral(".command.args"), QStringLiteral("\"args\" must be an object"));
+                return false;
+            }
+            extra = argsValue.toObject();
+        } else {
+            error(file, cmdLine, where + QStringLiteral(".command"),
+                  QStringLiteral("must be a command name or {\"command\": ..., \"args\": {...}}"));
             return false;
         }
-        *argName = info->args.at(0).name;
+        const CommandInfo* info = findCommand(cmd);
+        if (!info) {
+            error(file, cmdLine, where + QStringLiteral(".command"), QStringLiteral("unknown command \"%1\"").arg(cmd));
+            return false;
+        }
+        if (!info->supported) {
+            error(file, cmdLine, where + QStringLiteral(".command"),
+                  QStringLiteral("command \"%1\" is %2").arg(cmd, info->note.isEmpty() ? QStringLiteral("not available") : info->note));
+            return false;
+        }
+        for (auto it = extra.begin(); it != extra.end(); ++it) {
+            bool known = false;
+            for (const CommandArg& ca : info->args) known = known || ca.name == it.key();
+            if (!known) {
+                error(file, cmdLine, where + QStringLiteral(".command.args"),
+                      QStringLiteral("command \"%1\" has no argument \"%2\"").arg(cmd, it.key()));
+                return false;
+            }
+        }
+        QStringList parts;
+        const CommandArg* valueArg = nullptr;
+        for (const CommandArg& ca : info->args) {
+            if (extra.contains(ca.name)) {
+                QString literal, err;
+                if (!literalFor(extra.value(ca.name), argTargetKind(ca.kind), &literal, &err)) {
+                    error(file, cmdLine, where + QStringLiteral(".command.args.") + ca.name,
+                          QStringLiteral("argument \"%1\": %2").arg(ca.name, err));
+                    return false;
+                }
+                parts << QStringLiteral("%1: %2").arg(qmlString(ca.name), literal);
+            } else if (ca.required) {
+                if (valueArg || ca.kind != ValueKind::Number) {
+                    error(file, cmdLine, where + QStringLiteral(".command"),
+                          QStringLiteral("command \"%1\" cannot be driven by a slider or dial (needs one numeric argument left for the dragged value; supply the others in \"args\")").arg(cmd));
+                    return false;
+                }
+                valueArg = &ca;
+            }
+        }
+        if (!valueArg) {
+            error(file, cmdLine, where + QStringLiteral(".command"),
+                  QStringLiteral("command \"%1\" cannot be driven by a slider or dial (needs one numeric argument left for the dragged value)").arg(cmd));
+            return false;
+        }
+        parts << QStringLiteral("%1: v").arg(qmlString(valueArg->name));
+        valueCommandCall = QStringLiteral("nyx.invoke(%1, { %2 })").arg(qmlString(cmd), parts.join(QStringLiteral(", ")));
         ++report_.commands;
         return true;
     };
@@ -1522,7 +1606,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         conflict(el, bounds, QStringLiteral("value"), QStringLiteral("value"), file, raw, where);
         conflict(el, bounds, QStringLiteral("color"), QStringLiteral("color"), file, raw, where);
         double thickness = 10, minV = 0, maxV = 1, startAngle = -135, sweep = 270, sensitivity = 160;
-        QString color = QStringLiteral("#ffb347"), track = QStringLiteral("transparent"), cap = QStringLiteral("round"), cmd, argName;
+        QString color = QStringLiteral("#ffb347"), track = QStringLiteral("transparent"), cap = QStringLiteral("round");
         bool live = true;
         ok &= num(el, QStringLiteral("thickness"), 10, &thickness, file, raw, where);
         ok &= num(el, QStringLiteral("min"), 0, &minV, file, raw, where);
@@ -1534,9 +1618,12 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         ok &= colour(el, QStringLiteral("track"), QStringLiteral("transparent"), &track, file, raw, where);
         ok &= str(el, QStringLiteral("cap"), QStringLiteral("round"), &cap, file, raw, where);
         ok &= flag(el, QStringLiteral("live"), true, &live, file, raw, where);
-        ok &= str(el, QStringLiteral("command"), QString(), &cmd, file, raw, where);
-        if (cmd.isEmpty()) { error(file, typeLine, where + QStringLiteral(".command"), QStringLiteral("dial needs a \"command\" such as volume.setLevel")); ok = false; }
-        else ok = resolveValueCommand(cmd, &argName) && ok;
+        if (!el.contains(QStringLiteral("command"))) {
+            error(file, typeLine, where + QStringLiteral(".command"), QStringLiteral("dial needs a \"command\" such as volume.setLevel"));
+            ok = false;
+        } else {
+            ok = resolveValueCommand() && ok;
+        }
         if (thickness <= 0) { error(file, findKeyLine(raw, QStringLiteral("thickness")), where + QStringLiteral(".thickness"), QStringLiteral("must be positive")); ok = false; }
         if (maxV <= minV) { error(file, findKeyLine(raw, QStringLiteral("max")), where + QStringLiteral(".max"), QStringLiteral("must be greater than \"min\"")); ok = false; }
         if (sensitivity <= 0) { error(file, findKeyLine(raw, QStringLiteral("sensitivity")), where + QStringLiteral(".sensitivity"), QStringLiteral("must be positive")); ok = false; }
@@ -1552,8 +1639,8 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         line(QStringLiteral("roundCap: ") + (cap == QLatin1String("round") ? QStringLiteral("true") : QStringLiteral("false")));
         line(QStringLiteral("sensitivity: ") + qmlNumber(sensitivity));
         line(QStringLiteral("live: ") + (live ? QStringLiteral("true") : QStringLiteral("false")));
-        if (!cmd.isEmpty() && !argName.isEmpty())
-            line(QStringLiteral("onCommitted: function(v) { nyx.invoke(%1, { %2: v }) }").arg(qmlString(cmd), qmlString(argName)));
+        if (!valueCommandCall.isEmpty())
+            line(QStringLiteral("onCommitted: function(v) { %1 }").arg(valueCommandCall));
     } else if (type == QLatin1String("slider")) {
         conflict(el, bounds, QStringLiteral("value"), QStringLiteral("value"), file, raw, where);
         conflict(el, bounds, QStringLiteral("max"), QStringLiteral("max"), file, raw, where);
@@ -1561,7 +1648,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("fill"), file, raw, where);
         conflict(el, bounds, QStringLiteral("fill"), QStringLiteral("gradient"), file, raw, where);
         double minV = 0, trackThickness = 6, radius = -1, thumbSize = 8, maxStatic = 1;
-        QString track = QStringLiteral("#26ffffff"), fill = QStringLiteral("#ffffff"), thumbColor = QStringLiteral("#ffffff"), orientation = QStringLiteral("horizontal"), stops, cmd, argName;
+        QString track = QStringLiteral("#26ffffff"), fill = QStringLiteral("#ffffff"), thumbColor = QStringLiteral("#ffffff"), orientation = QStringLiteral("horizontal"), stops;
         bool thumbVisible = true, live = false, horizontal = false;
         const bool maxBound = bound(QStringLiteral("max")) != nullptr;
         ok &= num(el, QStringLiteral("min"), 0, &minV, file, raw, where);
@@ -1580,9 +1667,12 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         if (orientation != QLatin1String("horizontal") && orientation != QLatin1String("vertical")) { error(file, findKeyLine(raw, QStringLiteral("orientation")), where + QStringLiteral(".orientation"), QStringLiteral("must be horizontal or vertical")); ok = false; }
         if (trackThickness <= 0) { error(file, findKeyLine(raw, QStringLiteral("trackThickness")), where + QStringLiteral(".trackThickness"), QStringLiteral("must be positive")); ok = false; }
         if (thumbSize < 0) { error(file, findKeyLine(raw, QStringLiteral("thumbSize")), where + QStringLiteral(".thumbSize"), QStringLiteral("must not be negative")); ok = false; }
-        ok &= str(el, QStringLiteral("command"), QString(), &cmd, file, raw, where);
-        if (cmd.isEmpty()) { error(file, typeLine, where + QStringLiteral(".command"), QStringLiteral("slider needs a \"command\" such as seek.seekTo or volume.setLevel")); ok = false; }
-        else ok = resolveValueCommand(cmd, &argName) && ok;
+        if (!el.contains(QStringLiteral("command"))) {
+            error(file, typeLine, where + QStringLiteral(".command"), QStringLiteral("slider needs a \"command\" such as seek.seekTo or volume.setLevel"));
+            ok = false;
+        } else {
+            ok = resolveValueCommand() && ok;
+        }
         line(QStringLiteral("boundValue: ") + value(QStringLiteral("value"), QStringLiteral("0"), bounds));
         line(QStringLiteral("min: ") + value(QStringLiteral("min"), qmlNumber(minV), bounds));
         line(QStringLiteral("max: ") + value(QStringLiteral("max"), qmlNumber(maxStatic), bounds));
@@ -1599,8 +1689,8 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         line(QStringLiteral("thumbColor: ") + qmlString(thumbColor));
         line(QStringLiteral("thumbSize: ") + qmlNumber(thumbSize));
         line(QStringLiteral("live: ") + (live ? QStringLiteral("true") : QStringLiteral("false")));
-        if (!cmd.isEmpty() && !argName.isEmpty())
-            line(QStringLiteral("onCommitted: function(v) { nyx.invoke(%1, { %2: v }) }").arg(qmlString(cmd), qmlString(argName)));
+        if (!valueCommandCall.isEmpty())
+            line(QStringLiteral("onCommitted: function(v) { %1 }").arg(valueCommandCall));
     } else if (type == QLatin1String("spectrum")) {
         conflict(el, bounds, QStringLiteral("values"), QStringLiteral("values"), file, raw, where);
         int bars = 24;

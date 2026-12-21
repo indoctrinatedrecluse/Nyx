@@ -1,10 +1,10 @@
 {
   "id": "nyx.ecosystem",
   "name": "Theme Ecosystem",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": "1.0",
   "tier": "standard",
   "entry": "interface/main.theme",
-  "description": "An aether relic carved out of the window: chrome-violet shell with crest, horn and tail shards bridged to a suspended wing. Aurora ribbons, drifting spores, a breathing orb, wireframe waveform, queue and the pack-card diagram.",
+  "description": "A biomechanical relic cradling an aurora-lit glass core: crest, horn, fins and tail frame a breathing orb with a slow inner spin and a live volume dial, signal rings and a waveform panel drive the now-playing console, and a wing hosts the theme cards, a compact architecture diagram, a ten-band equalizer with presets, preamp and balance, a live signal analysis panel with beat lamp, plus repeat, shuffle, sleep timer and removable queue rows.",
   "preview": "assets/preview.png"
 }

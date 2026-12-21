@@ -1,10 +1,10 @@
 {
   "id": "nyx.retro-deck",
   "name": "Retro-Futurist Deck",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": "1.0",
   "tier": "standard",
   "entry": "interface/main.theme",
-  "description": "A shaped boombox: antenna, carry handle, chrome knobs and rubber feet carved out of the window mask. Twin backlit VU meters, spinning cassette reels, woofer speakers, transport keys, rising embers and an amber master dial.",
+  "description": "A shaped boombox: antenna, carry handle, chrome knobs and rubber feet carved out of the window mask. Twin backlit VU meters, spinning cassette reels, woofer speakers, transport keys, rising embers, an amber master dial and a right bay with a ten-band graphic equalizer (presets, preamp, balance), a phosphor signal analysis scope with beat lamp, brass repeat/shuffle/sleep keys and removable queue rows.",
   "preview": "assets/preview.png"
 }

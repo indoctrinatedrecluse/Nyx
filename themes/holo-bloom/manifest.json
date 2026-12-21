@@ -1,10 +1,10 @@
 {
   "id": "nyx.holo-bloom",
   "name": "Holo Bloom",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": "1.0",
   "tier": "standard",
   "entry": "interface/main.theme",
-  "description": "A crystal blossom carved from the window: six glass petal lobes, an orbital halo ring and floating shards around an aurora-lit shell with drifting motes, a spinning eight-petal bloom with a breathing orb, wireframe mesh and tri-band EQ.",
+  "description": "A crystal blossom carved from the window: six glass petal lobes, an orbital halo ring and floating shards around an aurora-lit shell with drifting motes, a spinning eight-petal bloom with a breathing orb, a live spectral field with beat lamp, wireframe resonance mesh, ten-band equalizer with presets, preamp, balance and master volume, plus repeat, shuffle, sleep timer and removable queue rows.",
   "preview": "assets/preview.png"
 }

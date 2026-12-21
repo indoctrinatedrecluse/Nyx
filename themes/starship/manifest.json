@@ -1,10 +1,10 @@
 {
   "id": "nyx.starship",
   "name": "Starfarer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": "1.0",
   "tier": "standard",
   "entry": "interface/main.theme",
-  "description": "A sideways rocket carved from the window: steel hull, orange fins, bubble canopy and twin engine bells firing flickering exhaust plumes and sparks. Inside, the reactor bay (volume dial, mute, capacitors), bridge (observation deck, sensor wave, trajectory scrubber, flight keys) and cargo bay (queue) hold the player controls.",
+  "description": "A retro-futurist starship hull: glowing twin thrusters, an amber fin and canopy frame a glazed observation deck with beat lamp and live spectrum strip, an antimatter reactor bay with volume dial, mute plus repeat, shuffle and sleep controls, a harmonic array with ten-band equalizer, presets, preamp and balance, a trajectory seek strip, cargo bay queue with removable rows, and a rescan bay button.",
   "preview": "assets/preview.png"
 }

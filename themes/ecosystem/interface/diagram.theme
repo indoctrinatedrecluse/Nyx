@@ -4,11 +4,11 @@
   "elements": [
     {
       "type": "group",
-      "x": 20,
-      "y": 10,
-      "w": 356,
-      "h": 96,
-      "element": "dia.iface",
+      "element": "dia.box1",
+      "x": 12,
+      "y": 8,
+      "w": 104,
+      "h": 74,
       "gradient": {
         "angle": 0,
         "stops": [
@@ -22,88 +22,100 @@
           ]
         ]
       },
-      "radius": 20,
+      "radius": 16,
       "stroke": "#6ab8ff",
-      "borderWidth": 2,
+      "borderWidth": 1.5,
       "children": [
         {
           "type": "text",
-          "x": 14,
+          "element": "dia.box1.t",
+          "x": 4,
           "y": 14,
-          "w": 328,
-          "h": 26,
+          "w": 96,
+          "h": 20,
           "text": "INTERFACE",
           "color": "#bfe6ff",
-          "size": 15,
+          "size": 10,
           "weight": 700,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 3,
-          "element": "auto.35"
+          "letterSpacing": 1.2
         },
         {
           "type": "text",
-          "x": 14,
-          "y": 44,
-          "w": 328,
+          "element": "dia.box1.s",
+          "x": 4,
+          "y": 38,
+          "w": 96,
           "h": 16,
-          "text": "QML HOST · WIDGETS · HOT RELOAD",
+          "text": "HOST · SLOTS",
           "color": "#7fb2e8",
-          "size": 8.5,
+          "size": 7,
           "weight": 600,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 1.5,
-          "element": "auto.36"
+          "letterSpacing": 0.8
         }
       ]
     },
     {
       "type": "polygon",
-      "x": 166,
-      "y": 108,
-      "w": 44,
-      "h": 38,
+      "element": "dia.arrow1",
+      "x": 123,
+      "y": 30,
+      "w": 24,
+      "h": 26,
       "points": [
         [
-          12,
-          4
+          7,
+          2
         ],
         [
-          32,
-          4
+          17,
+          2
         ],
         [
-          32,
-          16
+          17,
+          9
         ],
         [
-          40,
-          16
+          24,
+          13
         ],
         [
-          22,
-          34
+          17,
+          17
         ],
         [
-          4,
-          16
+          17,
+          24
         ],
         [
-          12,
-          16
+          7,
+          24
+        ],
+        [
+          7,
+          17
+        ],
+        [
+          0,
+          13
+        ],
+        [
+          7,
+          9
         ]
       ],
-      "element": "dia.arrow1",
       "fill": "#8fd8ff"
     },
     {
       "type": "group",
-      "x": 20,
-      "y": 148,
-      "w": 356,
-      "h": 96,
-      "element": "dia.runtime",
+      "element": "dia.box2",
+      "x": 146,
+      "y": 8,
+      "w": 104,
+      "h": 74,
       "gradient": {
         "angle": 0,
         "stops": [
@@ -117,88 +129,100 @@
           ]
         ]
       },
-      "radius": 20,
+      "radius": 16,
       "stroke": "#3ce0a8",
-      "borderWidth": 2,
+      "borderWidth": 1.5,
       "children": [
         {
           "type": "text",
-          "x": 14,
+          "element": "dia.box2.t",
+          "x": 4,
           "y": 14,
-          "w": 328,
-          "h": 26,
+          "w": 96,
+          "h": 20,
           "text": "THEME RUNTIME",
           "color": "#c8ffe8",
-          "size": 15,
+          "size": 10,
           "weight": 700,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 3,
-          "element": "auto.37"
+          "letterSpacing": 1.2
         },
         {
           "type": "text",
-          "x": 14,
-          "y": 44,
-          "w": 328,
+          "element": "dia.box2.s",
+          "x": 4,
+          "y": 38,
+          "w": 96,
           "h": 16,
-          "text": "PACKS · CONTRACT · SLOTS",
+          "text": "PACKS · API",
           "color": "#7fe8c8",
-          "size": 8.5,
+          "size": 7,
           "weight": 600,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 1.5,
-          "element": "auto.38"
+          "letterSpacing": 0.8
         }
       ]
     },
     {
       "type": "polygon",
-      "x": 166,
-      "y": 248,
-      "w": 44,
-      "h": 38,
+      "element": "dia.arrow2",
+      "x": 257,
+      "y": 30,
+      "w": 24,
+      "h": 26,
       "points": [
         [
-          12,
-          4
+          7,
+          2
         ],
         [
-          32,
-          4
+          17,
+          2
         ],
         [
-          32,
-          16
+          17,
+          9
         ],
         [
-          40,
-          16
+          24,
+          13
         ],
         [
-          22,
-          34
+          17,
+          17
         ],
         [
-          4,
-          16
+          17,
+          24
         ],
         [
-          12,
-          16
+          7,
+          24
+        ],
+        [
+          7,
+          17
+        ],
+        [
+          0,
+          13
+        ],
+        [
+          7,
+          9
         ]
       ],
-      "element": "dia.arrow2",
       "fill": "#8fffe0"
     },
     {
       "type": "group",
-      "x": 20,
-      "y": 288,
-      "w": 356,
-      "h": 96,
-      "element": "dia.media",
+      "element": "dia.box3",
+      "x": 280,
+      "y": 8,
+      "w": 104,
+      "h": 74,
       "gradient": {
         "angle": 0,
         "stops": [
@@ -212,39 +236,39 @@
           ]
         ]
       },
-      "radius": 20,
+      "radius": 16,
       "stroke": "#b18cff",
-      "borderWidth": 2,
+      "borderWidth": 1.5,
       "children": [
         {
           "type": "text",
-          "x": 14,
+          "element": "dia.box3.t",
+          "x": 4,
           "y": 14,
-          "w": 328,
-          "h": 26,
+          "w": 96,
+          "h": 20,
           "text": "MEDIA SERVICES",
           "color": "#e6d8ff",
-          "size": 15,
+          "size": 10,
           "weight": 700,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 3,
-          "element": "auto.39"
+          "letterSpacing": 1.2
         },
         {
           "type": "text",
-          "x": 14,
-          "y": 44,
-          "w": 328,
+          "element": "dia.box3.s",
+          "x": 4,
+          "y": 38,
+          "w": 96,
           "h": 16,
-          "text": "NYX-CORE · PIPE · LIBRARY",
+          "text": "CORE · PIPE",
           "color": "#c0a8f0",
-          "size": 8.5,
+          "size": 7,
           "weight": 600,
           "family": "Bahnschrift",
           "align": "center",
-          "letterSpacing": 1.5,
-          "element": "auto.40"
+          "letterSpacing": 0.8
         }
       ]
     }

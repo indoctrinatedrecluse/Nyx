@@ -1,11 +1,10 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
-
-struct ma_engine;
-struct ma_sound;
 
 namespace nyx {
 
@@ -19,13 +18,30 @@ struct Track {
 };
 
 enum class PlaybackState { Stopped, Playing, Paused };
+enum class RepeatMode { Off, All, One };
+
+inline constexpr int kEqBandCount = 10;
+inline constexpr int kAnalysisBandCount = 16;
+inline constexpr int kWaveformPoints = 48;
+
+// One visualiser frame published by the audio thread: 16 log-spaced spectrum
+// bands, overall level, a beat pulse flag and a 48-point waveform, all 0..1
+// except the signed waveform (-1..1).
+struct AnalysisFrame {
+    std::array<float, kAnalysisBandCount> spectrum{};
+    float level = 0.0f;
+    bool beat = false;
+    std::array<float, kWaveformPoints> waveform{};
+};
 
 // The core's single source of playback truth: audio device, library index and
-// queue. Every method runs on the core's main loop thread; miniaudio mixes on
-// its own device thread, and its sound API is safe to drive from here.
+// queue. Every method runs on the core's main loop thread.
 //
-// Audio decoding and output are delegated to miniaudio (WASAPI on Windows,
-// MP3/FLAC/WAV decoders built in). Tags come from TagLib.
+// Audio runs through a private miniaudio playback device fed by a Decoder
+// (WAV/FLAC/MP3 via miniaudio, Ogg Vorbis via stb_vorbis, Ogg Opus via
+// libopus). The device thread renders samples, applies the 10-band EQ, preamp
+// and balance, then feeds an FFT analyser for the live visualiser. Tags come
+// from TagLib.
 class Player {
 public:
     Player();
@@ -40,9 +56,9 @@ public:
     // Library and queue. The queue is seeded from the library on every scan; a
     // rescan keeps the current track selected when its file is still present.
     void scanFolder(const std::string& folder);
-    const std::string& folder() const { return folder_; }
-    const std::vector<Track>& library() const { return library_; }
-    const std::vector<Track>& queue() const { return queue_; }
+    const std::string& folder() const;
+    const std::vector<Track>& library() const;
+    const std::vector<Track>& queue() const;
 
     // Transport
     bool playIndex(int index);
@@ -57,40 +73,63 @@ public:
     void setVolume(float level);
     void setMuted(bool muted);
 
-    // Called regularly from the main loop: notices end of stream and advances.
-    // Returns true when the active track changed.
+    // Queue behaviour
+    void cycleRepeat();
+    void setRepeatMode(RepeatMode mode);
+    RepeatMode repeatMode() const;
+    const char* repeatModeName() const;
+    void toggleShuffle();
+    void setShuffle(bool enabled);
+    bool shuffle() const;
+    bool removeFromQueue(int index);
+
+    // Sleep timer (minutes; 0 = off)
+    void cycleSleep();
+    void setSleepMinutes(int minutes);
+    int sleepMinutes() const;
+    std::int64_t sleepRemainingMs() const;
+
+    // Equalizer: 10 bands (dB, +-12), preamp (dB, +-12), balance (-1..1).
+    // Preamp and bands are only applied while the EQ is enabled; balance is a
+    // plain stereo control and is always applied.
+    void toggleEqualizer();
+    void setEqualizerEnabled(bool enabled);
+    void setEqualizerBand(int band, float gainDb);
+    void setEqualizerPreamp(float gainDb);
+    void setEqualizerBalance(float balance);
+    void nextEqualizerPreset();
+    void previousEqualizerPreset();
+    void resetEqualizer();
+    bool equalizerEnabled() const;
+    const char* equalizerPresetName() const;
+    float equalizerPreamp() const;
+    float equalizerBalance() const;
+    const std::array<float, kEqBandCount>& equalizerBands() const;
+
+    // Live audio analysis for visualisers.
+    void analysisSnapshot(AnalysisFrame* out) const;
+
+    // Called regularly from the main loop: notices sleep timer expiry and end
+    // of stream, advances or stops accordingly. Returns true when the active
+    // track changed.
     bool tick();
 
     // State
-    PlaybackState state() const { return state_; }
+    PlaybackState state() const;
     std::int64_t positionMs() const;
     std::int64_t durationMs() const;
-    float volume() const { return volume_; }
-    bool muted() const { return muted_; }
-    int queueIndex() const { return queueIndex_; }
+    float volume() const;
+    bool muted() const;
+    int queueIndex() const;
     const Track* currentTrack() const;
 
     // Monotonic counters so the channel can tell what changed since it last sent.
-    std::uint64_t queueRevision() const { return queueRevision_; }
-    std::uint64_t libraryRevision() const { return libraryRevision_; }
+    std::uint64_t queueRevision() const;
+    std::uint64_t libraryRevision() const;
 
 private:
-    void openQueueIndex(int index);
-    void closeSound();
-    void advance(bool wrap);
-    void applyVolume();
-
-    ma_engine* engine_ = nullptr;
-    ma_sound* sound_ = nullptr;
-    PlaybackState state_ = PlaybackState::Stopped;
-    int queueIndex_ = -1;
-    float volume_ = 0.8f;
-    bool muted_ = false;
-    std::string folder_;
-    std::vector<Track> library_;
-    std::vector<Track> queue_;
-    std::uint64_t queueRevision_ = 0;
-    std::uint64_t libraryRevision_ = 0;
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
 };
 
 }  // namespace nyx

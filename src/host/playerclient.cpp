@@ -84,6 +84,16 @@ void PlayerClient::handleLine(const QByteArray& line)
         durationMs_ = static_cast<qint64>(object.value(QStringLiteral("durationMs")).toDouble());
         volume_ = object.value(QStringLiteral("volume")).toDouble();
         muted_ = object.value(QStringLiteral("muted")).toBool();
+        repeatMode_ = object.value(QStringLiteral("repeat")).toString(QStringLiteral("off"));
+        shuffle_ = object.value(QStringLiteral("shuffle")).toBool();
+        sleepMinutes_ = object.value(QStringLiteral("sleep")).toInt();
+        sleepRemainingMs_ =
+            static_cast<qint64>(object.value(QStringLiteral("sleepRemainingMs")).toDouble());
+        eqEnabled_ = object.value(QStringLiteral("eqEnabled")).toBool();
+        eqPreset_ = object.value(QStringLiteral("eqPreset")).toString(QStringLiteral("Flat"));
+        eqPreamp_ = object.value(QStringLiteral("eqPreamp")).toDouble();
+        eqBalance_ = object.value(QStringLiteral("eqBalance")).toDouble();
+        eqBands_ = object.value(QStringLiteral("eqBands")).toArray().toVariantList();
 
         const QJsonValue track = object.value(QStringLiteral("track"));
         hasTrack_ = track.isObject();
@@ -114,6 +124,15 @@ void PlayerClient::handleLine(const QByteArray& line)
         libraryFolder_ = object.value(QStringLiteral("folder")).toString();
         library_ = object.value(QStringLiteral("items")).toArray().toVariantList();
         emit libraryChanged();
+        return;
+    }
+
+    if (type == QLatin1String(api::kMsgAnalysis)) {
+        spectrum_ = object.value(QStringLiteral("spectrum")).toArray().toVariantList();
+        audioLevel_ = object.value(QStringLiteral("level")).toDouble();
+        beat_ = object.value(QStringLiteral("beat")).toBool();
+        waveform_ = object.value(QStringLiteral("waveform")).toArray().toVariantList();
+        emit analysisChanged();
     }
 }
 
@@ -180,4 +199,66 @@ void PlayerClient::setMuted(bool muted)
 void PlayerClient::rescan()
 {
     sendCommand(QString::fromLatin1(api::cmd::kLibraryRefresh));
+}
+
+void PlayerClient::cycleRepeat()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kQueueCycleRepeat));
+}
+
+void PlayerClient::toggleShuffle()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kQueueToggleShuffle));
+}
+
+void PlayerClient::dequeue(int index)
+{
+    if (index < 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kQueueRemove), index);
+}
+
+void PlayerClient::cycleSleep()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kTransportSleep));
+}
+
+void PlayerClient::toggleEqualizer()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kEqualizerToggle));
+}
+
+void PlayerClient::setEqualizerBand(int band, double gainDb)
+{
+    if (band < 0 || band > 9) return;
+    QJsonObject object;
+    object.insert(QStringLiteral("t"), QString::fromLatin1(api::kMsgCommand));
+    object.insert(QStringLiteral("name"), QString::fromLatin1(api::cmd::kEqualizerSetBand));
+    object.insert(QStringLiteral("band"), band);
+    object.insert(QStringLiteral("value"), qBound(-12.0, gainDb, 12.0));
+    sendJson(object);
+}
+
+void PlayerClient::setEqualizerPreamp(double gainDb)
+{
+    sendCommandValue(QString::fromLatin1(api::cmd::kEqualizerSetPreamp), qBound(-12.0, gainDb, 12.0));
+}
+
+void PlayerClient::setEqualizerBalance(double balance)
+{
+    sendCommandValue(QString::fromLatin1(api::cmd::kEqualizerSetBalance), qBound(-1.0, balance, 1.0));
+}
+
+void PlayerClient::nextEqualizerPreset()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kEqualizerNextPreset));
+}
+
+void PlayerClient::previousEqualizerPreset()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kEqualizerPrevPreset));
+}
+
+void PlayerClient::resetEqualizer()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kEqualizerReset));
 }

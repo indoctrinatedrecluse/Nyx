@@ -3,7 +3,7 @@
   "document": "main",
   "window": {
     "size": [
-      1460,
+      1800,
       960
     ],
     "title": "Nyx - Boombox 88",
@@ -15,7 +15,7 @@
         "type": "ellipse",
         "x": 10,
         "y": 60,
-        "w": 1440,
+        "w": 1780,
         "h": 850
       },
       {
@@ -48,21 +48,21 @@
       },
       {
         "type": "ellipse",
-        "x": 998,
+        "x": 1338,
         "y": 122,
         "w": 58,
         "h": 54
       },
       {
         "type": "ellipse",
-        "x": 1076,
+        "x": 1416,
         "y": 122,
         "w": 58,
         "h": 54
       },
       {
         "type": "rect",
-        "x": 458,
+        "x": 628,
         "y": 10,
         "w": 484,
         "h": 170,
@@ -71,7 +71,7 @@
       {
         "op": "subtract",
         "type": "rect",
-        "x": 498,
+        "x": 668,
         "y": 42,
         "w": 404,
         "h": 110,
@@ -81,7 +81,7 @@
         "type": "rect",
         "x": 44,
         "y": 148,
-        "w": 1372,
+        "w": 1712,
         "h": 752,
         "radius": 46
       },
@@ -95,7 +95,7 @@
       },
       {
         "type": "rect",
-        "x": 1390,
+        "x": 1730,
         "y": 390,
         "w": 52,
         "h": 230,
@@ -111,7 +111,7 @@
       },
       {
         "type": "rect",
-        "x": 1090,
+        "x": 1430,
         "y": 888,
         "w": 230,
         "h": 48,
@@ -149,7 +149,7 @@
       "type": "glow",
       "x": 10,
       "y": 60,
-      "w": 1440,
+      "w": 1780,
       "h": 850,
       "element": "aura",
       "smooth": 300,
@@ -248,7 +248,7 @@
     },
     {
       "type": "rect",
-      "x": 998,
+      "x": 1338,
       "y": 122,
       "w": 58,
       "h": 54,
@@ -280,7 +280,7 @@
     },
     {
       "type": "rect",
-      "x": 1010,
+      "x": 1350,
       "y": 130,
       "w": 14,
       "h": 8,
@@ -292,7 +292,7 @@
     },
     {
       "type": "rect",
-      "x": 1030,
+      "x": 1370,
       "y": 142,
       "w": 14,
       "h": 8,
@@ -304,7 +304,7 @@
     },
     {
       "type": "rect",
-      "x": 1076,
+      "x": 1416,
       "y": 122,
       "w": 58,
       "h": 54,
@@ -336,7 +336,7 @@
     },
     {
       "type": "rect",
-      "x": 1088,
+      "x": 1428,
       "y": 130,
       "w": 14,
       "h": 8,
@@ -348,7 +348,7 @@
     },
     {
       "type": "rect",
-      "x": 1108,
+      "x": 1448,
       "y": 142,
       "w": 14,
       "h": 8,
@@ -445,7 +445,7 @@
     },
     {
       "type": "group",
-      "x": 1390,
+      "x": 1730,
       "y": 390,
       "w": 52,
       "h": 230,
@@ -530,7 +530,7 @@
     },
     {
       "type": "group",
-      "x": 458,
+      "x": 628,
       "y": 10,
       "w": 484,
       "h": 170,
@@ -589,7 +589,7 @@
       "type": "rect",
       "x": 44,
       "y": 148,
-      "w": 1372,
+      "w": 1712,
       "h": 752,
       "element": "body",
       "gradient": {
@@ -652,7 +652,7 @@
     },
     {
       "type": "rect",
-      "x": 1090,
+      "x": 1430,
       "y": 888,
       "w": 230,
       "h": 48,
@@ -682,7 +682,7 @@
       "type": "rect",
       "x": 62,
       "y": 164,
-      "w": 1336,
+      "w": 1676,
       "h": 716,
       "element": "face",
       "gradient": {
@@ -715,7 +715,7 @@
       "type": "rect",
       "x": 72,
       "y": 174,
-      "w": 1316,
+      "w": 1656,
       "h": 696,
       "element": "face.inner",
       "fill": "transparent",
@@ -740,7 +740,7 @@
     },
     {
       "type": "group",
-      "x": 1256,
+      "x": 1596,
       "y": 168,
       "w": 52,
       "h": 26,
@@ -785,7 +785,7 @@
     },
     {
       "type": "group",
-      "x": 1316,
+      "x": 1656,
       "y": 168,
       "w": 52,
       "h": 26,
@@ -2387,7 +2387,7 @@
       "type": "particles",
       "x": 72,
       "y": 174,
-      "w": 1316,
+      "w": 1656,
       "h": 696,
       "element": "embers",
       "count": 64,
@@ -3173,7 +3173,7 @@
                 "type": "text",
                 "x": 48,
                 "y": 5,
-                "w": 170,
+                "w": 112,
                 "h": 20,
                 "size": 12,
                 "weight": 600,
@@ -3195,7 +3195,7 @@
                 "type": "text",
                 "x": 48,
                 "y": 26,
-                "w": 170,
+                "w": 112,
                 "h": 16,
                 "size": 10.5,
                 "elide": true,
@@ -3214,7 +3214,7 @@
               },
               {
                 "type": "text",
-                "x": 224,
+                "x": 166,
                 "y": 16,
                 "w": 52,
                 "h": 18,
@@ -3228,6 +3228,40 @@
                     "item": "durationMs"
                   }
                 }
+              },
+              {
+                "type": "group",
+                "x": 240,
+                "y": 14,
+                "w": 26,
+                "h": 26,
+                "radius": 8,
+                "fill": "#223335",
+                "stroke": "#46605c",
+                "borderWidth": 1.2,
+                "on": {
+                  "click": {
+                    "command": "queue.dequeue",
+                    "args": {
+                      "index": "@index"
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "x": 0,
+                    "y": 0,
+                    "w": 26,
+                    "h": 24,
+                    "text": "×",
+                    "color": "#ff9a8a",
+                    "size": 12,
+                    "weight": 700,
+                    "family": "Bahnschrift",
+                    "align": "center"
+                  }
+                ]
               }
             ],
             "bind": {
@@ -3426,6 +3460,1260 @@
           "field": "level"
         }
       }
+    },
+    {
+      "type": "group",
+      "element": "eq.panel",
+      "x": 1412,
+      "y": 190,
+      "w": 300,
+      "h": 264,
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#122a2c"
+          ],
+          [
+            0.6,
+            "#0d1e20"
+          ],
+          [
+            1,
+            "#081214"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#4a7a74",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "text",
+          "element": "rd.t1",
+          "x": 16,
+          "y": 14,
+          "w": 150,
+          "h": 16,
+          "text": "GRAPHIC EQUALIZER",
+          "color": "#7fd8cc",
+          "size": 10,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2
+        },
+        {
+          "type": "group",
+          "element": "eq.toggle",
+          "x": 168,
+          "y": 12,
+          "w": 64,
+          "h": 22,
+          "radius": 6,
+          "stroke": "#46605c",
+          "borderWidth": 1.2,
+          "bind": {
+            "fill": {
+              "component": "equalizer",
+              "field": "enabled",
+              "lookup": {
+                "true": "#ffb347",
+                "default": "#223335"
+              }
+            }
+          },
+          "on": {
+            "click": {
+              "command": "equalizer.toggle"
+            }
+          },
+          "children": [
+            {
+              "type": "text",
+              "element": "rd.t2",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 22,
+              "size": 7.5,
+              "weight": 600,
+              "family": "Bahnschrift",
+              "align": "center",
+              "letterSpacing": 0.5,
+              "bind": {
+                "text": {
+                  "component": "equalizer",
+                  "field": "enabled",
+                  "lookup": {
+                    "true": "EQ ON",
+                    "default": "EQ OFF"
+                  }
+                },
+                "color": {
+                  "component": "equalizer",
+                  "field": "enabled",
+                  "lookup": {
+                    "true": "#2a1a08",
+                    "default": "#cfe2dd"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "element": "eq.reset",
+          "x": 238,
+          "y": 12,
+          "w": 46,
+          "h": 22,
+          "radius": 6,
+          "stroke": "#46605c",
+          "borderWidth": 1.2,
+          "fill": "#223335",
+          "on": {
+            "click": {
+              "command": "equalizer.reset"
+            }
+          },
+          "children": [
+            {
+              "type": "text",
+              "element": "rd.t3",
+              "x": 0,
+              "y": 0,
+              "w": 46,
+              "h": 22,
+              "size": 7.5,
+              "weight": 600,
+              "family": "Bahnschrift",
+              "align": "center",
+              "letterSpacing": 0.5,
+              "text": "RESET",
+              "color": "#cfe2dd"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "element": "eq.prev",
+          "x": 16,
+          "y": 40,
+          "w": 22,
+          "h": 20,
+          "radius": 6,
+          "stroke": "#46605c",
+          "borderWidth": 1.2,
+          "fill": "#2c4a4c",
+          "on": {
+            "click": {
+              "command": "equalizer.previousPreset"
+            }
+          },
+          "children": [
+            {
+              "type": "text",
+              "x": 0,
+              "y": 0,
+              "w": 22,
+              "h": 20,
+              "text": "◀",
+              "color": "#cfe2dd",
+              "size": 6.5,
+              "weight": 700,
+              "family": "Segoe UI Symbol",
+              "align": "center",
+              "element": "rd.t4"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "element": "rd.t5",
+          "x": 42,
+          "y": 40,
+          "w": 216,
+          "h": 20,
+          "color": "#ffcf7a",
+          "size": 9.5,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "elide": true,
+          "bind": {
+            "text": {
+              "component": "equalizer",
+              "field": "preset"
+            }
+          }
+        },
+        {
+          "type": "group",
+          "element": "eq.next",
+          "x": 262,
+          "y": 40,
+          "w": 22,
+          "h": 20,
+          "radius": 6,
+          "stroke": "#46605c",
+          "borderWidth": 1.2,
+          "fill": "#2c4a4c",
+          "on": {
+            "click": {
+              "command": "equalizer.nextPreset"
+            }
+          },
+          "children": [
+            {
+              "type": "text",
+              "x": 0,
+              "y": 0,
+              "w": 22,
+              "h": 20,
+              "text": "▶",
+              "color": "#cfe2dd",
+              "size": 6.5,
+              "weight": 700,
+              "family": "Segoe UI Symbol",
+              "align": "center",
+              "element": "rd.t6"
+            }
+          ]
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb7",
+          "x": 21.4,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 0
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 0
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t8",
+          "x": 16.0,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "31",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb9",
+          "x": 48.2,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 1
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 1
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t10",
+          "x": 42.8,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "62",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb11",
+          "x": 75.0,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 2
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 2
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t12",
+          "x": 69.6,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "125",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb13",
+          "x": 101.8,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 3
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 3
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t14",
+          "x": 96.4,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "250",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb15",
+          "x": 128.6,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 4
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 4
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t16",
+          "x": 123.2,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "500",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb17",
+          "x": 155.4,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 5
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 5
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t18",
+          "x": 150.0,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "1k",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb19",
+          "x": 182.2,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 6
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 6
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t20",
+          "x": 176.8,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "2k",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb21",
+          "x": 209.0,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 7
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 7
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t22",
+          "x": 203.6,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "4k",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb23",
+          "x": 235.8,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 8
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 8
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t24",
+          "x": 230.4,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "8k",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "slider",
+          "element": "rd.eqb25",
+          "x": 262.6,
+          "y": 68,
+          "w": 16,
+          "h": 112,
+          "command": {
+            "command": "equalizer.setBand",
+            "args": {
+              "band": 9
+            }
+          },
+          "orientation": "vertical",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "gradient": {
+            "angle": 0,
+            "stops": [
+              [
+                0,
+                "#ffcf7a"
+              ],
+              [
+                1,
+                "#ff8a3c"
+              ]
+            ]
+          },
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 10,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "bands",
+              "index": 9
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t26",
+          "x": 257.2,
+          "y": 182,
+          "w": 26.8,
+          "h": 12,
+          "text": "16k",
+          "color": "#7fa7a2",
+          "size": 7,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "element": "rd.t27",
+          "x": 16,
+          "y": 211,
+          "w": 50,
+          "h": 14,
+          "text": "PREAMP",
+          "color": "#7fa7a2",
+          "size": 8,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 1.2
+        },
+        {
+          "type": "slider",
+          "element": "rd.s28",
+          "x": 72,
+          "y": 211,
+          "w": 164,
+          "h": 14,
+          "command": "equalizer.setPreamp",
+          "min": -12,
+          "max": 12,
+          "trackThickness": 4,
+          "radius": 2,
+          "fill": "#ffcf7a",
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 9,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "preamp"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t29",
+          "x": 242,
+          "y": 209,
+          "w": 44,
+          "h": 16,
+          "color": "#ffcf7a",
+          "size": 9,
+          "family": "Consolas",
+          "align": "right",
+          "bind": {
+            "text": {
+              "component": "equalizer",
+              "field": "preamp"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t30",
+          "x": 16,
+          "y": 235,
+          "w": 50,
+          "h": 14,
+          "text": "BALANCE",
+          "color": "#7fa7a2",
+          "size": 8,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 1.2
+        },
+        {
+          "type": "slider",
+          "element": "rd.s31",
+          "x": 72,
+          "y": 235,
+          "w": 164,
+          "h": 14,
+          "command": "equalizer.setBalance",
+          "min": -1,
+          "max": 1,
+          "trackThickness": 4,
+          "radius": 2,
+          "fill": "#5cf2c8",
+          "track": "#1d2f30",
+          "thumbColor": "#fff3d6",
+          "thumbSize": 9,
+          "live": true,
+          "bind": {
+            "value": {
+              "component": "equalizer",
+              "field": "balance"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t32",
+          "x": 242,
+          "y": 233,
+          "w": 44,
+          "h": 16,
+          "color": "#5cf2c8",
+          "size": 9,
+          "family": "Consolas",
+          "align": "right",
+          "bind": {
+            "text": {
+              "component": "equalizer",
+              "field": "balance"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "element": "scope.panel",
+      "x": 1412,
+      "y": 470,
+      "w": 300,
+      "h": 200,
+      "gradient": {
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "#122a2c"
+          ],
+          [
+            0.6,
+            "#0d1e20"
+          ],
+          [
+            1,
+            "#081214"
+          ]
+        ]
+      },
+      "radius": 14,
+      "stroke": "#4a7a74",
+      "borderWidth": 2,
+      "children": [
+        {
+          "type": "text",
+          "element": "rd.t33",
+          "x": 16,
+          "y": 14,
+          "w": 180,
+          "h": 16,
+          "text": "SIGNAL ANALYSIS",
+          "color": "#7fd8cc",
+          "size": 10,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 2
+        },
+        {
+          "type": "spectrum",
+          "element": "rd.sp34",
+          "x": 16,
+          "y": 38,
+          "w": 268,
+          "h": 76,
+          "bars": 24,
+          "gap": 3,
+          "color": "#5cf2c8",
+          "barRadius": 2,
+          "bind": {
+            "values": {
+              "component": "analysis",
+              "field": "spectrum"
+            }
+          }
+        },
+        {
+          "type": "ring",
+          "element": "rd.rg35",
+          "x": 16,
+          "y": 126,
+          "w": 56,
+          "h": 56,
+          "startAngle": -120,
+          "sweep": 240,
+          "thickness": 6,
+          "color": "#5cf2c8",
+          "track": "#1d2f30",
+          "bind": {
+            "value": {
+              "component": "analysis",
+              "field": "level"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t36",
+          "x": 84,
+          "y": 128,
+          "w": 130,
+          "h": 12,
+          "text": "OUTPUT LEVEL",
+          "color": "#7fa7a2",
+          "size": 8,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "letterSpacing": 1.5
+        },
+        {
+          "type": "text",
+          "element": "rd.t37",
+          "x": 84,
+          "y": 144,
+          "w": 110,
+          "h": 28,
+          "color": "#5cf2c8",
+          "size": 19,
+          "family": "Consolas",
+          "bind": {
+            "text": {
+              "component": "analysis",
+              "field": "level"
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "element": "rd.r38",
+          "x": 242,
+          "y": 138,
+          "w": 12,
+          "h": 12,
+          "radius": 6,
+          "bind": {
+            "fill": {
+              "component": "analysis",
+              "field": "beat",
+              "lookup": {
+                "true": "#ff7a3a",
+                "default": "#3a2410"
+              }
+            }
+          }
+        },
+        {
+          "type": "text",
+          "element": "rd.t39",
+          "x": 216,
+          "y": 158,
+          "w": 64,
+          "h": 12,
+          "text": "BEAT",
+          "color": "#7fa7a2",
+          "size": 8,
+          "weight": 600,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1.5
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "element": "btn.repeat",
+      "x": 1412,
+      "y": 730,
+      "w": 96,
+      "h": 44,
+      "radius": 10,
+      "stroke": "#2f2b24",
+      "borderWidth": 2,
+      "bind": {
+        "fill": {
+          "component": "queue",
+          "field": "repeat",
+          "lookup": {
+            "all": "#ffb347",
+            "one": "#ff8a3c",
+            "default": "#dccdad"
+          }
+        }
+      },
+      "on": {
+        "click": {
+          "command": "queue.cycleRepeat"
+        }
+      },
+      "children": [
+        {
+          "type": "text",
+          "element": "rd.t40",
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 44,
+          "size": 8.5,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "bind": {
+            "text": {
+              "component": "queue",
+              "field": "repeat",
+              "lookup": {
+                "off": "REPEAT OFF",
+                "all": "REPEAT ALL",
+                "one": "REPEAT ONE",
+                "default": "REPEAT OFF"
+              }
+            },
+            "color": {
+              "component": "queue",
+              "field": "repeat",
+              "lookup": {
+                "all": "#2a1a08",
+                "one": "#2a1a08",
+                "default": "#3a3226"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "element": "btn.shuffle",
+      "x": 1514,
+      "y": 730,
+      "w": 96,
+      "h": 44,
+      "radius": 10,
+      "stroke": "#2f2b24",
+      "borderWidth": 2,
+      "bind": {
+        "fill": {
+          "component": "queue",
+          "field": "shuffle",
+          "lookup": {
+            "true": "#ffb347",
+            "default": "#dccdad"
+          }
+        }
+      },
+      "on": {
+        "click": {
+          "command": "queue.toggleShuffle"
+        }
+      },
+      "children": [
+        {
+          "type": "text",
+          "element": "rd.t41",
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 44,
+          "size": 8.5,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "bind": {
+            "text": {
+              "component": "queue",
+              "field": "shuffle",
+              "lookup": {
+                "true": "SHUFFLE ON",
+                "false": "SHUFFLE OFF",
+                "default": "SHUFFLE OFF"
+              }
+            },
+            "color": {
+              "component": "queue",
+              "field": "shuffle",
+              "lookup": {
+                "true": "#2a1a08",
+                "false": "#3a3226",
+                "default": "#3a3226"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "element": "btn.sleep",
+      "x": 1616,
+      "y": 730,
+      "w": 96,
+      "h": 44,
+      "radius": 10,
+      "stroke": "#2f2b24",
+      "borderWidth": 2,
+      "bind": {
+        "fill": {
+          "component": "transport",
+          "field": "sleep",
+          "lookup": {
+            "0": "#dccdad",
+            "default": "#ffb347"
+          }
+        }
+      },
+      "on": {
+        "click": {
+          "command": "transport.cycleSleep"
+        }
+      },
+      "children": [
+        {
+          "type": "text",
+          "element": "rd.t42",
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 44,
+          "size": 8.5,
+          "weight": 700,
+          "family": "Bahnschrift",
+          "align": "center",
+          "letterSpacing": 1,
+          "bind": {
+            "text": {
+              "component": "transport",
+              "field": "sleep",
+              "lookup": {
+                "0": "SLEEP OFF",
+                "15": "SLEEP 15m",
+                "30": "SLEEP 30m",
+                "45": "SLEEP 45m",
+                "60": "SLEEP 60m",
+                "default": "SLEEP ON"
+              }
+            },
+            "color": {
+              "component": "transport",
+              "field": "sleep",
+              "lookup": {
+                "0": "#3a3226",
+                "default": "#2a1a08"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "element": "rd.t43",
+      "x": 1412,
+      "y": 786,
+      "w": 300,
+      "h": 14,
+      "text": "TONE  ·  MODE  ·  TIMER",
+      "color": "#567a76",
+      "size": 8,
+      "weight": 600,
+      "family": "Bahnschrift",
+      "align": "center",
+      "letterSpacing": 1.5
     }
   ]
 }

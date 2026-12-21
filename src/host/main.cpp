@@ -52,7 +52,7 @@ void setIdentity()
 {
     QCoreApplication::setApplicationName(QStringLiteral("Nyx"));
     QCoreApplication::setOrganizationName(QStringLiteral("Nyx"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.2.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
 }
 
 // nyx-host is built as a GUI-subsystem executable. When it is started from a

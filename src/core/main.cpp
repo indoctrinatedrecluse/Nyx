@@ -212,7 +212,7 @@ int main(int argc, char** argv)
     }
     player.scanFolder(musicFolder);
 
-    std::printf("nyx-core 0.1.0 (contract %u.%u) - %zu tracks from %s\n", api::kContractMajor,
+    std::printf("nyx-core 0.3.0 (contract %u.%u) - %zu tracks from %s\n", api::kContractMajor,
                 api::kContractMinor, player.library().size(), musicFolder.c_str());
     std::fflush(stdout);
 
@@ -231,15 +231,30 @@ int main(int argc, char** argv)
 
     const auto sendState = [&]() {
         const Track* track = player.currentTrack();
-        char head[320];
+        char head[768];
         std::snprintf(head, sizeof(head),
                       "{\"t\":\"%s\",\"state\":\"%s\",\"positionMs\":%lld,\"durationMs\":%lld,"
-                      "\"volume\":%.3f,\"muted\":%s,\"queueIndex\":%d,\"queueCount\":%zu,\"track\":",
+                      "\"volume\":%.3f,\"muted\":%s,\"queueIndex\":%d,\"queueCount\":%zu,"
+                      "\"repeat\":\"%s\",\"shuffle\":%s,\"sleep\":%d,\"sleepRemainingMs\":%lld,"
+                      "\"eqEnabled\":%s,\"eqPreset\":\"%s\",\"eqPreamp\":%.2f,\"eqBalance\":%.3f,"
+                      "\"eqBands\":[",
                       api::kMsgState, stateName(player.state()),
                       static_cast<long long>(player.positionMs()),
                       static_cast<long long>(player.durationMs()), player.volume(),
-                      player.muted() ? "true" : "false", player.queueIndex(), player.queue().size());
+                      player.muted() ? "true" : "false", player.queueIndex(), player.queue().size(),
+                      player.repeatModeName(), player.shuffle() ? "true" : "false",
+                      player.sleepMinutes(), static_cast<long long>(player.sleepRemainingMs()),
+                      player.equalizerEnabled() ? "true" : "false", player.equalizerPresetName(),
+                      player.equalizerPreamp(), player.equalizerBalance());
         std::string line = head;
+        const auto& bands = player.equalizerBands();
+        char buf[32];
+        for (int i = 0; i < kEqBandCount; ++i) {
+            if (i) line += ',';
+            std::snprintf(buf, sizeof(buf), "%.2f", bands[i]);
+            line += buf;
+        }
+        line += "],\"track\":";
         line += track ? trackJson(*track) : "null";
         line += "}";
         pipe.send(line);
@@ -254,10 +269,33 @@ int main(int argc, char** argv)
         pipe.send("{\"t\":\"" + std::string(api::kMsgLibrary) + "\",\"folder\":\"" +
                   jsonEscape(player.folder()) + "\",\"items\":" + tracksJson(player.library()) + "}");
     };
+    const auto sendAnalysis = [&]() {
+        AnalysisFrame frame;
+        player.analysisSnapshot(&frame);
+        std::string line = "{\"t\":\"" + std::string(api::kMsgAnalysis) + "\",\"spectrum\":[";
+        char buf[32];
+        for (int i = 0; i < kAnalysisBandCount; ++i) {
+            if (i) line += ',';
+            std::snprintf(buf, sizeof(buf), "%.3f", frame.spectrum[static_cast<std::size_t>(i)]);
+            line += buf;
+        }
+        line += "],\"level\":";
+        std::snprintf(buf, sizeof(buf), "%.3f", frame.level);
+        line += buf;
+        line += frame.beat ? ",\"beat\":true,\"waveform\":[" : ",\"beat\":false,\"waveform\":[";
+        for (int i = 0; i < kWaveformPoints; ++i) {
+            if (i) line += ',';
+            std::snprintf(buf, sizeof(buf), "%.3f", frame.waveform[static_cast<std::size_t>(i)]);
+            line += buf;
+        }
+        line += "]}";
+        pipe.send(line);
+    };
 
     std::uint64_t lastQueueRevision = 0;
     std::uint64_t lastLibraryRevision = 0;
     auto lastStateSent = Clock::now() - std::chrono::seconds(1);
+    auto lastAnalysisSent = Clock::now() - std::chrono::seconds(1);
     PlaybackState lastLoggedState = player.state();
     bool logPending = true;
 
@@ -289,6 +327,31 @@ int main(int argc, char** argv)
             player.setMuted(value != 0.0);
         } else if (name == api::cmd::kQueuePlayIndex && hasValue) {
             player.playIndex(static_cast<int>(value));
+        } else if (name == api::cmd::kQueueCycleRepeat) {
+            player.cycleRepeat();
+        } else if (name == api::cmd::kQueueToggleShuffle) {
+            player.toggleShuffle();
+        } else if (name == api::cmd::kQueueRemove && hasValue) {
+            player.removeFromQueue(static_cast<int>(std::llround(value)));
+        } else if (name == api::cmd::kTransportSleep) {
+            player.cycleSleep();
+        } else if (name == api::cmd::kEqualizerToggle) {
+            player.toggleEqualizer();
+        } else if (name == api::cmd::kEqualizerSetBand && hasValue) {
+            double band = 0.0;
+            if (readNumber(line, "band", &band))
+                player.setEqualizerBand(static_cast<int>(std::llround(band)),
+                                        static_cast<float>(value));
+        } else if (name == api::cmd::kEqualizerSetPreamp && hasValue) {
+            player.setEqualizerPreamp(static_cast<float>(value));
+        } else if (name == api::cmd::kEqualizerSetBalance && hasValue) {
+            player.setEqualizerBalance(static_cast<float>(value));
+        } else if (name == api::cmd::kEqualizerNextPreset) {
+            player.nextEqualizerPreset();
+        } else if (name == api::cmd::kEqualizerPrevPreset) {
+            player.previousEqualizerPreset();
+        } else if (name == api::cmd::kEqualizerReset) {
+            player.resetEqualizer();
         } else if (name == api::cmd::kLibraryScan) {
             std::string folder;
             if (readString(line, "path", &folder) || readString(line, "text", &folder)) {
@@ -306,13 +369,14 @@ int main(int argc, char** argv)
             std::printf("[core] host attached\n");
             std::fflush(stdout);
             char hello[160];
-            std::snprintf(hello, sizeof(hello), "{\"t\":\"%s\",\"contract\":\"%u.%u\",\"core\":\"0.1.0\"}",
+            std::snprintf(hello, sizeof(hello), "{\"t\":\"%s\",\"contract\":\"%u.%u\",\"core\":\"0.3.0\"}",
                           api::kMsgHello, api::kContractMajor, api::kContractMinor);
             pipe.send(hello);
             // Force a full snapshot for the newly attached host.
             lastLibraryRevision = 0;
             lastQueueRevision = 0;
             lastStateSent = Clock::now() - std::chrono::seconds(1);
+            lastAnalysisSent = Clock::now() - std::chrono::seconds(1);
         }
 
         std::deque<std::string> batch;
@@ -337,6 +401,10 @@ int main(int argc, char** argv)
         if (!batch.empty() || now - lastStateSent >= std::chrono::milliseconds(100)) {
             sendState();
             lastStateSent = now;
+        }
+        if (now - lastAnalysisSent >= std::chrono::milliseconds(40)) {
+            sendAnalysis();
+            lastAnalysisSent = now;
         }
         if (player.libraryRevision() != lastLibraryRevision) {
             sendLibrary();

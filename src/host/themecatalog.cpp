@@ -63,6 +63,12 @@ QList<ComponentInfo> buildComponents()
               QString::fromLatin1("player.positionMs")),
         field(QString::fromLatin1("durationMs"), ValueKind::Number,
               QString::fromLatin1("player.durationMs")),
+        field(QString::fromLatin1("sleep"), ValueKind::Number,
+              QString::fromLatin1("player.sleepMinutes"), true,
+              QStringLiteral("sleep timer preset in minutes; 0 when off")),
+        field(QString::fromLatin1("sleepRemainingMs"), ValueKind::Number,
+              QString::fromLatin1("player.sleepRemainingMs"), true,
+              QStringLiteral("time left on the sleep timer in ms; 0 when off")),
     };
     transport.commands = {
         command(QString::fromLatin1("play")),
@@ -71,6 +77,7 @@ QList<ComponentInfo> buildComponents()
         command(QString::fromLatin1("stop")),
         command(QString::fromLatin1("next")),
         command(QString::fromLatin1("previous")),
+        command(QString::fromLatin1("cycleSleep")),
     };
     list.append(transport);
 
@@ -85,15 +92,19 @@ QList<ComponentInfo> buildComponents()
               QString::fromLatin1("player.queueIndex")),
         field(QString::fromLatin1("count"), ValueKind::Number,
               QString::fromLatin1("player.queue.length")),
-        unsupportedField(QString::fromLatin1("repeat"), ValueKind::Enum, kNotYet),
-        unsupportedField(QString::fromLatin1("shuffle"), ValueKind::Bool, kNotYet),
+        field(QString::fromLatin1("repeat"), ValueKind::Enum,
+              QString::fromLatin1("player.repeatMode"), true,
+              QStringLiteral("off, all or one")),
+        field(QString::fromLatin1("shuffle"), ValueKind::Bool,
+              QString::fromLatin1("player.shuffle")),
     };
     queue.commands = {
         command(QString::fromLatin1("jump"), {arg(QString::fromLatin1("index"), ValueKind::Number)}),
+        command(QString::fromLatin1("cycleRepeat")),
+        command(QString::fromLatin1("toggleShuffle")),
+        command(QString::fromLatin1("dequeue"), {arg(QString::fromLatin1("index"), ValueKind::Number)}),
         unsupportedCommand(QString::fromLatin1("enqueue"), kNotYet,
                            {arg(QString::fromLatin1("trackId"), ValueKind::Number)}),
-        unsupportedCommand(QString::fromLatin1("dequeue"), kNotYet,
-                           {arg(QString::fromLatin1("index"), ValueKind::Number)}),
         unsupportedCommand(QString::fromLatin1("reorder"), kNotYet,
                            {arg(QString::fromLatin1("from"), ValueKind::Number),
                             arg(QString::fromLatin1("to"), ValueKind::Number)}),
@@ -113,6 +124,37 @@ QList<ComponentInfo> buildComponents()
         command(QString::fromLatin1("setMuted"), {arg(QString::fromLatin1("muted"), ValueKind::Bool)}),
     };
     list.append(volume);
+
+    ComponentInfo equalizer;
+    equalizer.name = QString::fromLatin1("equalizer");
+    equalizer.fields = {
+        field(QString::fromLatin1("enabled"), ValueKind::Bool,
+              QString::fromLatin1("player.eqEnabled")),
+        field(QString::fromLatin1("preset"), ValueKind::Enum,
+              QString::fromLatin1("player.eqPreset"), true,
+              QStringLiteral("Flat, Rock, Pop, ..., Custom")),
+        field(QString::fromLatin1("preamp"), ValueKind::Number,
+              QString::fromLatin1("player.eqPreamp"), true,
+              QStringLiteral("dB, -12..12")),
+        field(QString::fromLatin1("balance"), ValueKind::Number,
+              QString::fromLatin1("player.eqBalance"), true,
+              QStringLiteral("-1 (left) .. 0 (centre) .. 1 (right)")),
+        field(QString::fromLatin1("bands"), ValueKind::List,
+              QString::fromLatin1("player.eqBands"), true,
+              QStringLiteral("ten band gains in dB: 31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Hz; bind an element with \"index\"")),
+    };
+    equalizer.commands = {
+        command(QString::fromLatin1("toggle")),
+        command(QString::fromLatin1("setBand"),
+                {arg(QString::fromLatin1("band"), ValueKind::Number),
+                 arg(QString::fromLatin1("value"), ValueKind::Number)}),
+        command(QString::fromLatin1("setPreamp"), {arg(QString::fromLatin1("value"), ValueKind::Number)}),
+        command(QString::fromLatin1("setBalance"), {arg(QString::fromLatin1("value"), ValueKind::Number)}),
+        command(QString::fromLatin1("nextPreset")),
+        command(QString::fromLatin1("previousPreset")),
+        command(QString::fromLatin1("reset")),
+    };
+    list.append(equalizer);
 
     ComponentInfo seek;
     seek.name = QString::fromLatin1("seek");
@@ -181,13 +223,19 @@ QList<ComponentInfo> buildComponents()
 
     ComponentInfo analysis;
     analysis.name = QString::fromLatin1("analysis");
-    analysis.available = false;
-    analysis.note = QStringLiteral("no analysis stream in this core yet");
     analysis.fields = {
-        field(QString::fromLatin1("spectrum"), ValueKind::List, QStringLiteral("[]")),
-        field(QString::fromLatin1("level"), ValueKind::Number, QStringLiteral("0")),
-        field(QString::fromLatin1("beat"), ValueKind::Bool, QStringLiteral("false")),
-        field(QString::fromLatin1("waveform"), ValueKind::List, QStringLiteral("[]")),
+        field(QString::fromLatin1("spectrum"), ValueKind::List,
+              QString::fromLatin1("player.spectrum"), true,
+              QStringLiteral("16 log-spaced bands (30 Hz to 16 kHz), each 0..1")),
+        field(QString::fromLatin1("level"), ValueKind::Number,
+              QString::fromLatin1("player.audioLevel"), true,
+              QStringLiteral("overall output level, 0..1")),
+        field(QString::fromLatin1("beat"), ValueKind::Bool,
+              QString::fromLatin1("player.beat"), true,
+              QStringLiteral("short pulse on detected beats")),
+        field(QString::fromLatin1("waveform"), ValueKind::List,
+              QString::fromLatin1("player.waveform"), true,
+              QStringLiteral("48 signed waveform points, -1..1")),
     };
     list.append(analysis);
 
@@ -196,7 +244,7 @@ QList<ComponentInfo> buildComponents()
     source.fields = {
         field(QString::fromLatin1("provider"), ValueKind::String, quote("local")),
         field(QString::fromLatin1("kind"), ValueKind::String, quote("local")),
-        field(QString::fromLatin1("capabilities.analysis"), ValueKind::Bool, QStringLiteral("false")),
+        field(QString::fromLatin1("capabilities.analysis"), ValueKind::Bool, QStringLiteral("true")),
         field(QString::fromLatin1("capabilities.seek"), ValueKind::Bool, QStringLiteral("true")),
         field(QString::fromLatin1("capabilities.metadata"), ValueKind::Bool, QStringLiteral("true")),
         field(QString::fromLatin1("capabilities.stream"), ValueKind::Bool, QStringLiteral("false")),

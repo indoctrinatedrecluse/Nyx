@@ -32,6 +32,19 @@ class PlayerClient : public QObject
     Q_PROPERTY(QVariantList queue READ queue NOTIFY queueChanged)
     Q_PROPERTY(QString libraryFolder READ libraryFolder NOTIFY libraryChanged)
     Q_PROPERTY(QVariantList library READ library NOTIFY libraryChanged)
+    Q_PROPERTY(QString repeatMode READ repeatMode NOTIFY stateChanged)
+    Q_PROPERTY(bool shuffle READ shuffle NOTIFY stateChanged)
+    Q_PROPERTY(int sleepMinutes READ sleepMinutes NOTIFY stateChanged)
+    Q_PROPERTY(qint64 sleepRemainingMs READ sleepRemainingMs NOTIFY stateChanged)
+    Q_PROPERTY(bool eqEnabled READ eqEnabled NOTIFY stateChanged)
+    Q_PROPERTY(QString eqPreset READ eqPreset NOTIFY stateChanged)
+    Q_PROPERTY(double eqPreamp READ eqPreamp NOTIFY stateChanged)
+    Q_PROPERTY(double eqBalance READ eqBalance NOTIFY stateChanged)
+    Q_PROPERTY(QVariantList eqBands READ eqBands NOTIFY stateChanged)
+    Q_PROPERTY(QVariantList spectrum READ spectrum NOTIFY analysisChanged)
+    Q_PROPERTY(double audioLevel READ audioLevel NOTIFY analysisChanged)
+    Q_PROPERTY(bool beat READ beat NOTIFY analysisChanged)
+    Q_PROPERTY(QVariantList waveform READ waveform NOTIFY analysisChanged)
 
 public:
     explicit PlayerClient(QObject* parent = nullptr);
@@ -53,6 +66,19 @@ public:
     QVariantList queue() const { return queue_; }
     QString libraryFolder() const { return libraryFolder_; }
     QVariantList library() const { return library_; }
+    QString repeatMode() const { return repeatMode_; }
+    bool shuffle() const { return shuffle_; }
+    int sleepMinutes() const { return sleepMinutes_; }
+    qint64 sleepRemainingMs() const { return sleepRemainingMs_; }
+    bool eqEnabled() const { return eqEnabled_; }
+    QString eqPreset() const { return eqPreset_; }
+    double eqPreamp() const { return eqPreamp_; }
+    double eqBalance() const { return eqBalance_; }
+    QVariantList eqBands() const { return eqBands_; }
+    QVariantList spectrum() const { return spectrum_; }
+    double audioLevel() const { return audioLevel_; }
+    bool beat() const { return beat_; }
+    QVariantList waveform() const { return waveform_; }
 
     // Transport and navigation
     Q_INVOKABLE void toggle();
@@ -70,11 +96,25 @@ public:
     Q_INVOKABLE void setMuted(bool muted);
     Q_INVOKABLE void rescan();
 
+    // Queue behaviour, sleep timer, equalizer
+    Q_INVOKABLE void cycleRepeat();
+    Q_INVOKABLE void toggleShuffle();
+    Q_INVOKABLE void dequeue(int index);
+    Q_INVOKABLE void cycleSleep();
+    Q_INVOKABLE void toggleEqualizer();
+    Q_INVOKABLE void setEqualizerBand(int band, double gainDb);
+    Q_INVOKABLE void setEqualizerPreamp(double gainDb);
+    Q_INVOKABLE void setEqualizerBalance(double balance);
+    Q_INVOKABLE void nextEqualizerPreset();
+    Q_INVOKABLE void previousEqualizerPreset();
+    Q_INVOKABLE void resetEqualizer();
+
 signals:
     void connectedChanged();
     void stateChanged();
     void queueChanged();
     void libraryChanged();
+    void analysisChanged();
 
 private:
     void tryConnect();
@@ -105,4 +145,17 @@ private:
     QVariantList queue_;
     QString libraryFolder_;
     QVariantList library_;
+    QString repeatMode_ = QStringLiteral("off");
+    bool shuffle_ = false;
+    int sleepMinutes_ = 0;
+    qint64 sleepRemainingMs_ = 0;
+    bool eqEnabled_ = false;
+    QString eqPreset_ = QStringLiteral("Flat");
+    double eqPreamp_ = 0.0;
+    double eqBalance_ = 0.0;
+    QVariantList eqBands_;
+    QVariantList spectrum_;
+    double audioLevel_ = 0.0;
+    bool beat_ = false;
+    QVariantList waveform_;
 };
