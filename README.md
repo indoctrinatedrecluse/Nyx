@@ -234,4 +234,4 @@ Spike I (sign-in surface) stays on hold; the deferred account route needs no emb
 
 ## Licence
 
-Not yet chosen — an open decision in the brief. Dependency and codec obligations are tracked separately and are not settled merely by playing local files; the Qt modules, decoder formats and any codec pool are audited before the first release.
+MIT — see [LICENSE](LICENSE). Third-party components keep their own terms: vendored `third_party/miniaudio` is MIT-0 / public domain, and the Qt 6 modules, decoder codecs and any codec pool are audited separately before the first release.
