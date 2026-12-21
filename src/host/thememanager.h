@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QQuickWindow>
+#include <QRegion>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
@@ -63,6 +64,9 @@ public:
     const nyx::theme::Report& lastReport() const { return lastReport_; }
     bool themeShown() const { return !currentTheme_.isNull(); }
     QQuickWindow* currentWindow() const { return currentTheme_; }
+    // Silhouette declared by the active theme (window.shape); empty when the
+    // window is rectangular. Used for native hit-testing and screenshots.
+    QRegion currentShape() const { return currentShape_; }
 
 signals:
     void themeChanged(const QString& id);
@@ -83,6 +87,7 @@ private:
     QString currentId_;
     QString currentDir_;
     QString currentGeneratedPath_;
+    QRegion currentShape_;
     int generation_ = 0;
     bool watching_ = false;
     QString lastMessage_;

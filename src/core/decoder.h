@@ -24,7 +24,7 @@ public:
     virtual std::uint64_t lengthFrames() const = 0;
 };
 
-enum class AudioFormat { Unknown, Wav, Flac, Mp3, Vorbis, Opus };
+enum class AudioFormat { Unknown, Wav, Flac, Mp3, Vorbis, Opus, Mp4, Aac };
 
 // Looks at the file contents (magic bytes), not just its extension.
 AudioFormat sniffAudioFormat(const std::string& utf8Path);
@@ -36,5 +36,8 @@ bool isPlayableAudioFile(const std::string& utf8Path);
 // Opens the right decoder for the file's detected format. On failure returns
 // null and fills error with a short reason.
 std::unique_ptr<Decoder> openAudioDecoder(const std::string& utf8Path, std::string* error);
+
+// MP4/M4A and raw ADTS AAC through Windows Media Foundation (mf_decoder.cpp).
+std::unique_ptr<Decoder> openMediaFoundationDecoder(const std::string& utf8Path, std::string* error);
 
 }  // namespace nyx

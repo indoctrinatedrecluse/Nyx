@@ -1,14 +1,17 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 // The bindable component catalogue a theme is validated against (project
 // brief, section 3.1). A theme never touches PlayerClient directly: it names a
 // component and a field, and the builder maps that pair to a QML expression
 // against the host's state mirror. Entries that exist in the brief's catalogue
 // but are not produced by this core yet stay in the table with
-// supported = false so the load error can say why.
+// supported = false so the load error can say why. The table is also exported
+// as JSON (`nyx-host --catalogue`, committed as docs/theme-api.json).
 
 namespace nyx::theme {
 
@@ -26,6 +29,10 @@ struct CommandArg {
     QString name;
     ValueKind kind = ValueKind::Number;
     bool required = true;
+    bool bounded = false;    // numeric argument with an accepted range [min, max]
+    double min = 0.0;
+    double max = 0.0;
+    QStringList values;      // non-empty: the argument must be one of these strings
 };
 
 struct CommandInfo {
@@ -56,5 +63,10 @@ const CommandInfo* findCommand(const QString& name);
 
 QString valueKindName(ValueKind kind);
 QString neutralConstant(ValueKind kind);
+
+// Machine-readable catalogue for theme authors and tooling: theme api and core
+// contract versions, every component with its fields and commands (including
+// argument kinds, ranges and enum values), and the slot table.
+QJsonObject catalogueJson();
 
 }  // namespace nyx::theme

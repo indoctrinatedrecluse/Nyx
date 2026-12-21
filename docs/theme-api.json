@@ -1,0 +1,817 @@
+{
+    "components": [
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                    ],
+                    "name": "transport.play",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.pause",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.toggle",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.stop",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.next",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.previous",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.cycleSleep",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "transport.toggleReplayGain",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "enum",
+                    "name": "state",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "track.id",
+                    "supported": true
+                },
+                {
+                    "kind": "string",
+                    "name": "track.title",
+                    "supported": true
+                },
+                {
+                    "kind": "string",
+                    "name": "track.artist",
+                    "supported": true
+                },
+                {
+                    "kind": "string",
+                    "name": "track.album",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "track.durationMs",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "positionMs",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "durationMs",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "sleep",
+                    "note": "sleep timer preset in minutes; 0 when off",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "sleepRemainingMs",
+                    "note": "time left on the sleep timer in ms; 0 when off",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "replayGain",
+                    "note": "ReplayGain tag compensation is on",
+                    "supported": true
+                }
+            ],
+            "name": "transport"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "queue.jump",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "queue.cycleRepeat",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "queue.toggleShuffle",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "queue.dequeue",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "trackId",
+                            "required": true
+                        }
+                    ],
+                    "name": "queue.enqueue",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "from",
+                            "required": true
+                        },
+                        {
+                            "kind": "number",
+                            "name": "to",
+                            "required": true
+                        }
+                    ],
+                    "name": "queue.reorder",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "list",
+                    "name": "items",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "trackIds",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "currentIndex",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "count",
+                    "supported": true
+                },
+                {
+                    "kind": "enum",
+                    "name": "repeat",
+                    "note": "off, all or one",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "shuffle",
+                    "supported": true
+                }
+            ],
+            "name": "queue"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "max": 1,
+                            "min": 0,
+                            "name": "level",
+                            "required": true
+                        }
+                    ],
+                    "name": "volume.setLevel",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "bool",
+                            "name": "muted",
+                            "required": true
+                        }
+                    ],
+                    "name": "volume.setMuted",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "number",
+                    "name": "level",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "muted",
+                    "supported": true
+                }
+            ],
+            "name": "volume"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                    ],
+                    "name": "equalizer.toggle",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "max": 9,
+                            "min": 0,
+                            "name": "band",
+                            "required": true
+                        },
+                        {
+                            "kind": "number",
+                            "max": 12,
+                            "min": -12,
+                            "name": "value",
+                            "required": true
+                        }
+                    ],
+                    "name": "equalizer.setBand",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "max": 12,
+                            "min": -12,
+                            "name": "value",
+                            "required": true
+                        }
+                    ],
+                    "name": "equalizer.setPreamp",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "max": 1,
+                            "min": -1,
+                            "name": "value",
+                            "required": true
+                        }
+                    ],
+                    "name": "equalizer.setBalance",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "equalizer.nextPreset",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "equalizer.previousPreset",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "equalizer.reset",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "bool",
+                    "name": "enabled",
+                    "supported": true
+                },
+                {
+                    "kind": "enum",
+                    "name": "preset",
+                    "note": "Flat, Rock, Pop, ..., Custom",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "preamp",
+                    "note": "dB, -12..12",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "balance",
+                    "note": "-1 (left) .. 0 (centre) .. 1 (right)",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "bands",
+                    "note": "ten band gains in dB: 31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Hz; bind an element with \"index\"",
+                    "supported": true
+                }
+            ],
+            "name": "equalizer"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "positionMs",
+                            "required": true
+                        }
+                    ],
+                    "name": "seek.seekTo",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "deltaMs",
+                            "required": true
+                        }
+                    ],
+                    "name": "seek.seekBy",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "number",
+                    "name": "bufferedMs",
+                    "note": "local files are fully buffered",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "seekableRange",
+                    "note": "length in ms of the seekable range, which starts at 0",
+                    "supported": true
+                }
+            ],
+            "name": "seek"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                    ],
+                    "name": "library.refresh",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "string",
+                            "name": "query",
+                            "required": true
+                        }
+                    ],
+                    "name": "library.search",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "library.select",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "string",
+                    "name": "folder",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "tracks",
+                    "note": "tracks matching \"query\" (the whole library when empty)",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "count",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "artists",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "albums",
+                    "supported": true
+                },
+                {
+                    "kind": "string",
+                    "name": "query",
+                    "note": "search text filtering tracks, artists, albums and count",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "selection",
+                    "note": "row index into the current results; -1 when none",
+                    "supported": true
+                }
+            ],
+            "name": "library"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                        {
+                            "kind": "string",
+                            "name": "name",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.create",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "trackId",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.add",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.remove",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "from",
+                            "required": true
+                        },
+                        {
+                            "kind": "number",
+                            "name": "to",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.reorder",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.activate",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.play",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "name": "index",
+                            "required": true
+                        }
+                    ],
+                    "name": "playlists.delete",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "list",
+                    "name": "playlists",
+                    "note": "[{name, trackIds, count}]",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "items",
+                    "note": "alias of \"playlists\"",
+                    "supported": true
+                },
+                {
+                    "kind": "object",
+                    "name": "activePlaylist",
+                    "note": "{index, name, count, trackIds}; index -1 when none is active",
+                    "supported": true
+                }
+            ],
+            "name": "playlists"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                        {
+                            "kind": "string",
+                            "name": "name",
+                            "required": true
+                        }
+                    ],
+                    "name": "audio.select",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "string",
+                    "name": "output",
+                    "note": "current output device name",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "devices",
+                    "note": "names of the available output devices",
+                    "supported": true
+                }
+            ],
+            "name": "audio"
+        },
+        {
+            "available": true,
+            "commands": [
+            ],
+            "fields": [
+                {
+                    "kind": "list",
+                    "name": "spectrum",
+                    "note": "16 log-spaced bands (30 Hz to 16 kHz), each 0..1",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "level",
+                    "note": "overall output level, 0..1",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "beat",
+                    "note": "short pulse on detected beats",
+                    "supported": true
+                },
+                {
+                    "kind": "list",
+                    "name": "waveform",
+                    "note": "48 signed waveform points, -1..1",
+                    "supported": true
+                }
+            ],
+            "name": "analysis"
+        },
+        {
+            "available": true,
+            "commands": [
+            ],
+            "fields": [
+                {
+                    "kind": "string",
+                    "name": "provider",
+                    "supported": true
+                },
+                {
+                    "kind": "string",
+                    "name": "kind",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "capabilities.analysis",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "capabilities.seek",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "capabilities.metadata",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "capabilities.stream",
+                    "supported": true
+                },
+                {
+                    "kind": "string",
+                    "name": "error",
+                    "supported": true
+                }
+            ],
+            "name": "source"
+        },
+        {
+            "available": true,
+            "commands": [
+                {
+                    "args": [
+                    ],
+                    "name": "window.close",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "window.minimize",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "window.toggleAlwaysOnTop",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "window.move",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "max": 8192,
+                            "min": 200,
+                            "name": "width",
+                            "required": true
+                        },
+                        {
+                            "kind": "number",
+                            "max": 8192,
+                            "min": 150,
+                            "name": "height",
+                            "required": true
+                        }
+                    ],
+                    "name": "window.resize",
+                    "supported": true
+                },
+                {
+                    "args": [
+                        {
+                            "kind": "number",
+                            "max": 1,
+                            "min": 0.2,
+                            "name": "value",
+                            "required": true
+                        }
+                    ],
+                    "name": "window.setOpacity",
+                    "supported": true
+                }
+            ],
+            "fields": [
+                {
+                    "kind": "number",
+                    "name": "width",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "height",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "focused",
+                    "supported": true
+                },
+                {
+                    "kind": "bool",
+                    "name": "alwaysOnTop",
+                    "supported": true
+                },
+                {
+                    "kind": "number",
+                    "name": "opacity",
+                    "note": "window opacity, 0.2..1.0",
+                    "supported": true
+                }
+            ],
+            "name": "window"
+        }
+    ],
+    "contract": "0.4",
+    "slots": [
+        {
+            "dockWeight": 3,
+            "name": "transport"
+        },
+        {
+            "dockWeight": 3,
+            "name": "volume"
+        },
+        {
+            "dockWeight": 4,
+            "name": "seek"
+        },
+        {
+            "dockWeight": 4,
+            "name": "queue"
+        },
+        {
+            "dockWeight": 3,
+            "name": "library"
+        },
+        {
+            "dockWeight": 2,
+            "name": "window"
+        }
+    ],
+    "themeApi": "1.1",
+    "tier": "standard"
+}

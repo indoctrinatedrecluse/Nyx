@@ -31,6 +31,8 @@ Window {
     readonly property color buttonHover: "#263544"
 
     readonly property var bandLabels: ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+    // Lower panel tab: 0 queue, 1 library, 2 playlists.
+    property int panelTab: 0
 
     function fmt(ms) {
         if (!ms || ms < 0)
@@ -155,6 +157,43 @@ Window {
             }
             Item {
                 Layout.fillWidth: true
+            }
+            Text {
+                text: qsTr("Out")
+                color: root.dim
+                font.pixelSize: 11
+            }
+            ComboBox {
+                id: outputBox
+                Layout.preferredWidth: 140
+                Layout.preferredHeight: 26
+                font.pixelSize: 11
+                enabled: root.player.audioDevices.length > 0
+                model: root.player.audioDevices
+                currentIndex: Math.max(0, root.player.audioDevices.indexOf(root.player.audioOutput))
+                onActivated: function(index) {
+                    if (index >= 0 && index < root.player.audioDevices.length)
+                        root.player.selectAudioDevice(root.player.audioDevices[index]);
+                }
+            }
+            Text {
+                text: qsTr("Opacity")
+                color: root.dim
+                font.pixelSize: 11
+            }
+            Slider {
+                id: opacitySlider
+                Layout.preferredWidth: 84
+                from: 0.2
+                to: 1.0
+                stepSize: 0.05
+                onMoved: nyx.invoke("window.setOpacity", { "value": opacitySlider.value })
+            }
+            Binding {
+                target: opacitySlider
+                property: "value"
+                when: !opacitySlider.pressed
+                value: nyx.windowOpacity
             }
             Text {
                 text: qsTr("contract %1").arg(root.contractVersion)
@@ -315,24 +354,43 @@ Window {
                                 active: root.player.shuffle
                                 onClicked: root.player.toggleShuffle()
                             }
+                            PillButton {
+                                label: qsTr("ReplayGain")
+                                active: root.player.replayGain
+                                onClicked: root.player.toggleReplayGain()
+                            }
                         }
                     }
                 }
 
-                // Queue header.
+                // Lower panel: queue, library and playlists share the space.
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
-                    Text {
-                        text: qsTr("Queue")
-                        color: root.fg
-                        font.pixelSize: 14
-                        font.bold: true
+                    spacing: 8
+                    PillButton {
+                        label: qsTr("Queue")
+                        active: root.panelTab === 0
+                        onClicked: root.panelTab = 0
+                    }
+                    PillButton {
+                        label: qsTr("Library")
+                        active: root.panelTab === 1
+                        onClicked: root.panelTab = 1
+                    }
+                    PillButton {
+                        label: qsTr("Playlists")
+                        active: root.panelTab === 2
+                        onClicked: root.panelTab = 2
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: root.player.queue.length + (root.player.queue.length === 1 ? qsTr(" track") : qsTr(" tracks"))
-                              + (root.player.libraryFolder.length > 0 ? " " + qsTr("from") + " " + root.player.libraryFolder : "")
+                        text: root.panelTab === 0
+                              ? root.player.queue.length + (root.player.queue.length === 1 ? qsTr(" track") : qsTr(" tracks"))
+                                + (root.player.libraryFolder.length > 0 ? " " + qsTr("from") + " " + root.player.libraryFolder : "")
+                              : root.panelTab === 1
+                                ? root.player.library.length + (root.player.library.length === 1 ? qsTr(" match") : qsTr(" matches"))
+                                : (root.player.playlists.length + (root.player.playlists.length === 1 ? qsTr(" playlist") : qsTr(" playlists"))
+                                   + (root.player.activePlaylist.index >= 0 ? "  -  " + root.player.activePlaylist.name : ""))
                         color: root.dim
                         font.pixelSize: 12
                         elide: Text.ElideMiddle
@@ -345,6 +403,7 @@ Window {
 
                 // Queue list.
                 Rectangle {
+                    visible: root.panelTab === 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     color: "#10161d"
@@ -394,12 +453,59 @@ Window {
                             }
                             Text {
                                 id: durationLabel
-                                anchors.right: removeButton.left
-                                anchors.rightMargin: 10
+                                anchors.right: upButton.left
+                                anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.fmt(row.modelData.durationMs)
                                 color: root.dim
                                 font.pixelSize: 12
+                            }
+                            Rectangle {
+                                id: upButton
+                                anchors.right: downButton.left
+                                anchors.rightMargin: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 22
+                                height: 22
+                                radius: 4
+                                opacity: row.index > 0 ? 1.0 : 0.3
+                                color: upMouse.containsMouse ? root.buttonHover : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "\u25b4"
+                                    color: root.dim
+                                    font.pixelSize: 12
+                                }
+                                MouseArea {
+                                    id: upMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: if (row.index > 0) root.player.reorderQueue(row.index, row.index - 1)
+                                }
+                            }
+                            Rectangle {
+                                id: downButton
+                                anchors.right: removeButton.left
+                                anchors.rightMargin: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 22
+                                height: 22
+                                radius: 4
+                                opacity: row.index + 1 < root.player.queue.length ? 1.0 : 0.3
+                                color: downMouse.containsMouse ? root.buttonHover : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "\u25be"
+                                    color: root.dim
+                                    font.pixelSize: 12
+                                }
+                                MouseArea {
+                                    id: downMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: if (row.index + 1 < root.player.queue.length)
+                                                   root.player.reorderQueue(row.index, row.index + 1)
+                                }
                             }
                             Rectangle {
                                 id: removeButton
@@ -438,11 +544,291 @@ Window {
                             horizontalAlignment: Text.AlignHCenter
                             lineHeight: 1.4
                             text: root.player.connected
-                                  ? qsTr("No playable audio found in\n%1\n\nAdd .mp3, .flac, .wav, .ogg or .opus files and press Rescan.")
+                                  ? qsTr("No playable audio found in\n%1\n\nAdd .mp3, .flac, .wav, .ogg, .opus, .m4a or .aac files and press Rescan.")
                                         .arg(root.player.libraryFolder || "the music folder")
                                   : qsTr("Waiting for nyx-core on \\\\.\\pipe\\nyx-core")
                             color: root.dim
                             font.pixelSize: 13
+                        }
+                    }
+                }
+
+                // Library list; the search field filters the host-side mirror.
+                Rectangle {
+                    visible: root.panelTab === 1
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: "#10161d"
+                    radius: 10
+                    border.color: root.line
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            TextField {
+                                id: searchField
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                placeholderText: qsTr("Search title, artist, album or path")
+                                text: root.player.libraryQuery
+                                color: root.fg
+                                font.pixelSize: 12
+                                background: Rectangle {
+                                    color: "#0d1319"
+                                    radius: 5
+                                    border.color: root.line
+                                }
+                                onTextChanged: root.player.searchLibrary(searchField.text)
+                            }
+                            PillButton {
+                                label: qsTr("Add to queue")
+                                active: root.player.librarySelection >= 0
+                                onClicked: {
+                                    if (root.player.librarySelection >= 0)
+                                        root.player.enqueue(root.player.library[root.player.librarySelection].id);
+                                }
+                            }
+                            PillButton {
+                                label: qsTr("Add to playlist")
+                                active: root.player.librarySelection >= 0
+                                onClicked: {
+                                    if (root.player.librarySelection >= 0)
+                                        root.player.addToPlaylist(root.player.library[root.player.librarySelection].id);
+                                }
+                            }
+                        }
+                        ListView {
+                            id: libraryView
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            spacing: 2
+                            model: root.player.library
+                            ScrollBar.vertical: ScrollBar {}
+                            delegate: Rectangle {
+                                id: libRow
+                                required property var modelData
+                                required property int index
+                                width: libraryView.width - 16
+                                height: 34
+                                radius: 5
+                                color: libRow.index === root.player.librarySelection ? "#1d3240"
+                                       : (libMouse.containsMouse ? "#16202a" : "transparent")
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: libRow.modelData.title
+                                          + (libRow.modelData.artist && libRow.modelData.artist.length > 0
+                                             ? "  -  " + libRow.modelData.artist : "")
+                                    color: root.fg
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                                MouseArea {
+                                    id: libMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: root.player.selectLibrary(libRow.index)
+                                }
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: root.player.library.length === 0
+                                text: root.player.libraryQuery.length > 0 ? qsTr("No matching tracks") : qsTr("No tracks in the library")
+                                color: root.dim
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
+
+                // Playlists: create, activate and delete lists, edit the active one.
+                Rectangle {
+                    visible: root.panelTab === 2
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: "#10161d"
+                    radius: 10
+                    border.color: root.line
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            TextField {
+                                id: playlistName
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                placeholderText: qsTr("New playlist name")
+                                color: root.fg
+                                font.pixelSize: 12
+                                background: Rectangle {
+                                    color: "#0d1319"
+                                    radius: 5
+                                    border.color: root.line
+                                }
+                                onAccepted: {
+                                    if (playlistName.text.trim().length > 0) {
+                                        root.player.createPlaylist(playlistName.text.trim());
+                                        playlistName.text = "";
+                                    }
+                                }
+                            }
+                            PillButton {
+                                label: qsTr("Create")
+                                onClicked: {
+                                    if (playlistName.text.trim().length > 0) {
+                                        root.player.createPlaylist(playlistName.text.trim());
+                                        playlistName.text = "";
+                                    }
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 8
+                            ListView {
+                                id: playlistView
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredWidth: 140
+                                clip: true
+                                spacing: 2
+                                model: root.player.playlists
+                                delegate: Rectangle {
+                                    id: plRow
+                                    required property var modelData
+                                    required property int index
+                                    width: playlistView.width - 8
+                                    height: 32
+                                    radius: 5
+                                    color: plRow.index === root.player.activePlaylist.index ? "#1d3240"
+                                           : (plMouse.containsMouse ? "#16202a" : "transparent")
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 8
+                                        anchors.right: plDelete.left
+                                        anchors.rightMargin: 6
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: plRow.modelData.name + " (" + plRow.modelData.count + ")"
+                                        color: root.fg
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight
+                                    }
+                                    Rectangle {
+                                        id: plDelete
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 20
+                                        height: 20
+                                        radius: 4
+                                        color: plDeleteMouse.containsMouse ? "#3a1f24" : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "\u00d7"
+                                            color: root.dim
+                                            font.pixelSize: 13
+                                        }
+                                        MouseArea {
+                                            id: plDeleteMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            onClicked: root.player.deletePlaylist(plRow.index)
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: plMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        z: -1
+                                        onClicked: root.player.activatePlaylist(plRow.index)
+                                    }
+                                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: root.player.playlists.length === 0
+                                    text: qsTr("No playlists yet")
+                                    color: root.dim
+                                    font.pixelSize: 12
+                                }
+                            }
+                            ListView {
+                                id: playlistTracksView
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredWidth: 200
+                                clip: true
+                                spacing: 2
+                                model: root.player.activePlaylist.trackIds
+                                delegate: Rectangle {
+                                    id: plTrack
+                                    required property var modelData
+                                    required property int index
+                                    width: playlistTracksView.width - 8
+                                    height: 30
+                                    radius: 5
+                                    color: plTrackMouse.containsMouse ? "#16202a" : "transparent"
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 8
+                                        anchors.right: plTrackRemove.left
+                                        anchors.rightMargin: 6
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "#" + (plTrack.index + 1) + "   track " + plTrack.modelData
+                                        color: root.fg
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                    }
+                                    Rectangle {
+                                        id: plTrackRemove
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 20
+                                        height: 20
+                                        radius: 4
+                                        color: plTrackRemoveMouse.containsMouse ? "#3a1f24" : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "\u00d7"
+                                            color: root.dim
+                                            font.pixelSize: 13
+                                        }
+                                        MouseArea {
+                                            id: plTrackRemoveMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            onClicked: root.player.removeFromPlaylist(plTrack.index)
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: plTrackMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        z: -1
+                                        onClicked: root.player.playPlaylist(plTrack.index)
+                                    }
+                                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: root.player.activePlaylist.index < 0
+                                    text: qsTr("Create or select a playlist")
+                                    color: root.dim
+                                    font.pixelSize: 12
+                                }
+                            }
                         }
                     }
                 }
@@ -717,6 +1103,48 @@ Window {
                     }
                 }
             }
+        }
+    }
+
+    // Core notices (rejected commands, unplayable files).
+    Timer {
+        id: noticeTimer
+        interval: 4000
+        onTriggered: root.player.clearNotice()
+    }
+
+    Connections {
+        target: root.player
+        function onNoticeChanged() {
+            if (root.player.noticeText.length > 0)
+                noticeTimer.restart();
+        }
+    }
+
+    Rectangle {
+        id: noticeToast
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 18
+        visible: root.player.noticeText.length > 0
+        width: Math.min(parent.width - 40, noticeText.implicitWidth + 48)
+        height: 36
+        radius: 8
+        color: root.player.noticeError ? "#4a1f26" : "#15332f"
+        border.color: root.player.noticeError ? "#e06c75" : root.accent
+        z: 10
+        Text {
+            id: noticeText
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, noticeToast.width - 48)
+            text: root.player.noticeText
+            color: root.fg
+            font.pixelSize: 12
+            elide: Text.ElideRight
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.player.clearNotice()
         }
     }
 }

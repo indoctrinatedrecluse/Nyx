@@ -13,6 +13,12 @@ qt_add_executable(nyx_host
     main.cpp
     playerclient.h
     playerclient.cpp
+    hostsettings.h
+    hostsettings.cpp
+    shellintegration.h
+    shellintegration.cpp
+    windowshape.h
+    windowshape.cpp
     themecatalog.h
     themecatalog.cpp
     themebuilder.h
@@ -68,6 +74,22 @@ target_link_libraries(nyx_host PRIVATE
     Qt6::Quick3D
     Qt6::Network
 )
+
+if(WIN32)
+    # Shell integration uses the System Media Transport Controls through
+    # C++/WinRT and the taskbar COM interfaces. The Windows SDK ships the
+    # C++/WinRT headers under <SDK>/Include/<version>/cppwinrt; make that
+    # directory visible to the compiler explicitly.
+    file(GLOB _nyx_cppwinrt_dirs
+        "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt"
+        "C:/Program Files/Windows Kits/10/Include/*/cppwinrt")
+    if(_nyx_cppwinrt_dirs)
+        list(SORT _nyx_cppwinrt_dirs)
+        list(GET _nyx_cppwinrt_dirs -1 _nyx_cppwinrt_dir)
+        target_include_directories(nyx_host PRIVATE "${_nyx_cppwinrt_dir}")
+    endif()
+    target_link_libraries(nyx_host PRIVATE windowsapp ole32 uuid)
+endif()
 
 set_target_properties(nyx_host PROPERTIES
     OUTPUT_NAME "nyx-host"

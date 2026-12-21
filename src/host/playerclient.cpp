@@ -84,6 +84,7 @@ void PlayerClient::handleLine(const QByteArray& line)
         durationMs_ = static_cast<qint64>(object.value(QStringLiteral("durationMs")).toDouble());
         volume_ = object.value(QStringLiteral("volume")).toDouble();
         muted_ = object.value(QStringLiteral("muted")).toBool();
+        replayGain_ = object.value(QStringLiteral("replayGain")).toBool(true);
         repeatMode_ = object.value(QStringLiteral("repeat")).toString(QStringLiteral("off"));
         shuffle_ = object.value(QStringLiteral("shuffle")).toBool();
         sleepMinutes_ = object.value(QStringLiteral("sleep")).toInt();
@@ -123,7 +124,45 @@ void PlayerClient::handleLine(const QByteArray& line)
     if (type == QLatin1String(api::kMsgLibrary)) {
         libraryFolder_ = object.value(QStringLiteral("folder")).toString();
         library_ = object.value(QStringLiteral("items")).toArray().toVariantList();
+        if (librarySelection_ >= library_.size()) librarySelection_ = -1;
         emit libraryChanged();
+        return;
+    }
+
+    if (type == QLatin1String(api::kMsgPlaylists)) {
+        QVariantList lists;
+        const QJsonArray items = object.value(QStringLiteral("items")).toArray();
+        for (const QJsonValue& value : items) {
+            const QJsonObject entry = value.toObject();
+            const QVariantList ids = entry.value(QStringLiteral("trackIds")).toArray().toVariantList();
+            QVariantMap map;
+            map.insert(QStringLiteral("name"), entry.value(QStringLiteral("name")).toString());
+            map.insert(QStringLiteral("trackIds"), ids);
+            map.insert(QStringLiteral("count"), ids.size());
+            lists.append(map);
+        }
+        const int active = object.value(QStringLiteral("active")).toInt(-1);
+        playlists_ = lists;
+        activePlaylistIndex_ = (active >= 0 && active < playlists_.size()) ? active : -1;
+        emit playlistsChanged();
+        return;
+    }
+
+    if (type == QLatin1String(api::kMsgOutputs)) {
+        audioOutput_ = object.value(QStringLiteral("current")).toString();
+        QStringList devices;
+        const QJsonArray items = object.value(QStringLiteral("items")).toArray();
+        for (const QJsonValue& value : items) devices << value.toString();
+        audioDevices_ = devices;
+        emit outputsChanged();
+        return;
+    }
+
+    if (type == QLatin1String(api::kMsgNotice)) {
+        noticeText_ = object.value(QStringLiteral("message")).toString();
+        noticeError_ = object.value(QStringLiteral("level")).toString() == QLatin1String(api::kLevelError);
+        ++noticeSerial_;
+        emit noticeChanged();
         return;
     }
 
@@ -159,6 +198,25 @@ void PlayerClient::sendCommandValue(const QString& name, double value)
     object.insert(QStringLiteral("t"), QString::fromLatin1(api::kMsgCommand));
     object.insert(QStringLiteral("name"), name);
     object.insert(QStringLiteral("value"), value);
+    sendJson(object);
+}
+
+void PlayerClient::sendCommandText(const QString& name, const QString& text)
+{
+    QJsonObject object;
+    object.insert(QStringLiteral("t"), QString::fromLatin1(api::kMsgCommand));
+    object.insert(QStringLiteral("name"), name);
+    object.insert(QStringLiteral("text"), text);
+    sendJson(object);
+}
+
+void PlayerClient::sendCommandFromTo(const QString& name, int from, int to)
+{
+    QJsonObject object;
+    object.insert(QStringLiteral("t"), QString::fromLatin1(api::kMsgCommand));
+    object.insert(QStringLiteral("name"), name);
+    object.insert(QStringLiteral("from"), from);
+    object.insert(QStringLiteral("to"), to);
     sendJson(object);
 }
 
@@ -261,4 +319,144 @@ void PlayerClient::previousEqualizerPreset()
 void PlayerClient::resetEqualizer()
 {
     sendCommand(QString::fromLatin1(api::cmd::kEqualizerReset));
+}
+
+void PlayerClient::toggleReplayGain()
+{
+    sendCommand(QString::fromLatin1(api::cmd::kTransportReplayGain));
+}
+
+void PlayerClient::playFile(const QString& path)
+{
+    if (path.trimmed().isEmpty()) return;
+    sendCommandText(QString::fromLatin1(api::cmd::kQueuePlayFile), path);
+}
+
+void PlayerClient::enqueuePath(const QString& path)
+{
+    if (path.trimmed().isEmpty()) return;
+    sendCommandText(QString::fromLatin1(api::cmd::kQueueEnqueuePath), path);
+}
+
+void PlayerClient::enqueue(qint64 trackId)
+{
+    if (trackId <= 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kQueueEnqueue), static_cast<double>(trackId));
+}
+
+void PlayerClient::reorderQueue(int from, int to)
+{
+    if (from < 0 || to < 0 || from == to) return;
+    sendCommandFromTo(QString::fromLatin1(api::cmd::kQueueReorder), from, to);
+}
+
+void PlayerClient::selectAudioDevice(const QString& name)
+{
+    if (name.isEmpty()) return;
+    sendCommandText(QString::fromLatin1(api::cmd::kAudioSelect), name);
+}
+
+QVariantList PlayerClient::library() const
+{
+    return filteredLibrary();
+}
+
+QVariantList PlayerClient::filteredLibrary() const
+{
+    const QString needle = libraryQuery_.trimmed();
+    if (needle.isEmpty()) return library_;
+    QVariantList out;
+    for (const QVariant& entry : library_) {
+        const QVariantMap track = entry.toMap();
+        const QString hay = track.value(QStringLiteral("title")).toString() + QLatin1Char('\n')
+            + track.value(QStringLiteral("artist")).toString() + QLatin1Char('\n')
+            + track.value(QStringLiteral("album")).toString() + QLatin1Char('\n')
+            + track.value(QStringLiteral("path")).toString();
+        if (hay.contains(needle, Qt::CaseInsensitive)) out.append(entry);
+    }
+    return out;
+}
+
+void PlayerClient::searchLibrary(const QString& query)
+{
+    if (libraryQuery_ == query) return;
+    libraryQuery_ = query;
+    librarySelection_ = -1;
+    emit libraryChanged();
+}
+
+void PlayerClient::selectLibrary(int index)
+{
+    const int count = filteredLibrary().size();
+    const int next = (index >= 0 && index < count) ? index : -1;
+    if (next == librarySelection_) return;
+    librarySelection_ = next;
+    emit libraryChanged();
+}
+
+QVariantMap PlayerClient::activePlaylist() const
+{
+    QVariantMap map;
+    if (activePlaylistIndex_ < 0 || activePlaylistIndex_ >= playlists_.size()) {
+        map.insert(QStringLiteral("index"), -1);
+        map.insert(QStringLiteral("name"), QString());
+        map.insert(QStringLiteral("count"), 0);
+        map.insert(QStringLiteral("trackIds"), QVariantList());
+        return map;
+    }
+    const QVariantMap source = playlists_.at(activePlaylistIndex_).toMap();
+    map.insert(QStringLiteral("index"), activePlaylistIndex_);
+    map.insert(QStringLiteral("name"), source.value(QStringLiteral("name")));
+    map.insert(QStringLiteral("count"), source.value(QStringLiteral("count")));
+    map.insert(QStringLiteral("trackIds"), source.value(QStringLiteral("trackIds")));
+    return map;
+}
+
+void PlayerClient::createPlaylist(const QString& name)
+{
+    sendCommandText(QString::fromLatin1(api::cmd::kPlaylistCreate), name);
+}
+
+void PlayerClient::addToPlaylist(qint64 trackId)
+{
+    if (trackId <= 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kPlaylistAdd), static_cast<double>(trackId));
+}
+
+void PlayerClient::removeFromPlaylist(int row)
+{
+    if (row < 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kPlaylistRemove), row);
+}
+
+void PlayerClient::reorderPlaylist(int from, int to)
+{
+    if (from < 0 || to < 0 || from == to) return;
+    sendCommandFromTo(QString::fromLatin1(api::cmd::kPlaylistReorder), from, to);
+}
+
+void PlayerClient::activatePlaylist(int index)
+{
+    if (index < 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kPlaylistActivate), index);
+}
+
+void PlayerClient::playPlaylist(int row)
+{
+    if (row < 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kPlaylistPlay), row);
+}
+
+void PlayerClient::deletePlaylist(int index)
+{
+    if (index < 0) return;
+    sendCommandValue(QString::fromLatin1(api::cmd::kPlaylistDelete), index);
+}
+
+void PlayerClient::clearNotice()
+{
+    if (noticeText_.isEmpty() && !noticeError_) return;
+    noticeText_.clear();
+    noticeError_ = false;
+    emit noticeChanged();
 }

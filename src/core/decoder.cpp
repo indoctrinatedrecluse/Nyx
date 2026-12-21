@@ -51,7 +51,7 @@ std::string lowerExtension(const fs::path& path)
 bool isSupportedExtension(const std::string& ext)
 {
     return ext == ".mp3" || ext == ".flac" || ext == ".wav" || ext == ".ogg" || ext == ".oga"
-        || ext == ".opus";
+        || ext == ".opus" || ext == ".m4a" || ext == ".mp4" || ext == ".aac" || ext == ".m4b";
 }
 
 AudioFormat detectFormat(const std::uint8_t* head, std::size_t size)
@@ -70,6 +70,8 @@ AudioFormat detectFormat(const std::uint8_t* head, std::size_t size)
         }
         return AudioFormat::Unknown;  // Ogg container, but not a codec we decode
     }
+    if (size >= 12 && std::memcmp(head + 4, "ftyp", 4) == 0) return AudioFormat::Mp4;
+    if (size >= 2 && head[0] == 0xFF && (head[1] & 0xF6) == 0xF0) return AudioFormat::Aac;
     if (size >= 3 && std::memcmp(head, "ID3", 3) == 0) return AudioFormat::Mp3;
     if (size >= 2 && head[0] == 0xFF && (head[1] & 0xE0) == 0xE0 && ((head[1] >> 1) & 0x03) != 0)
         return AudioFormat::Mp3;
@@ -340,11 +342,22 @@ std::unique_ptr<Decoder> openAudioDecoder(const std::string& utf8Path, std::stri
         if (!decoder->open(utf8Path, error)) return nullptr;
         return decoder;
     }
+    case AudioFormat::Mp4:
+    case AudioFormat::Aac:
+        return openMediaFoundationDecoder(utf8Path, error);
     case AudioFormat::Unknown:
         break;
     }
     if (error) *error = "unsupported or unrecognised audio format";
     return nullptr;
 }
+
+#ifndef _WIN32
+std::unique_ptr<Decoder> openMediaFoundationDecoder(const std::string&, std::string* error)
+{
+    if (error) *error = "MP4/AAC decoding requires Windows Media Foundation";
+    return nullptr;
+}
+#endif
 
 }  // namespace nyx

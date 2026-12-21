@@ -1,6 +1,7 @@
 #include "thememanager.h"
 
 #include "themebridge.h"
+#include "windowshape.h"
 
 #include <QDir>
 #include <QFile>
@@ -240,9 +241,13 @@ bool ThemeManager::load(const Entry& entry)
     }
     window->hide();
 
-    // Optional window mask: when the pack declares window.shape, build a
-    // QRegion from its pieces and apply it so the window takes the theme's
-    // silhouette (and ignores input outside it).
+    // Optional window shape: when the pack declares window.shape, build a
+    // QRegion from its pieces. The region is not applied as a window mask (the
+    // transparent aura around the artwork must stay renderable); instead the
+    // native shape filter answers WM_NCHITTEST inside/outside it so the window
+    // is click-through outside the silhouette, and screenshots use the region
+    // for their alpha silhouette.
+    currentShape_ = QRegion();
     if (const QVariant shapeVar = window->property("__shape"); shapeVar.isValid() && !shapeVar.isNull()) {
         const QVariantList pieces = shapeVar.toList();
         QRegion region;
@@ -281,8 +286,9 @@ bool ThemeManager::load(const Entry& entry)
             if (op == QLatin1String("subtract")) region -= part;
             else region += part;
         }
-        if (!region.isEmpty()) window->setMask(region);
+        currentShape_ = region;
     }
+    windowShapeFilter().setShape(window, currentShape_);
 
     lastReport_.generatedPath = QDir::toNativeSeparators(qmlPath);
     const QPointer<QQuickWindow> previous = currentTheme_;

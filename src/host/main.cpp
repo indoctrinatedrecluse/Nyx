@@ -1,4 +1,3 @@
-// nyx-host: entry point for the Qt Quick theme host.
 //
 // The host owns the window and the theme runtime; the player core lives in
 // nyx-core and is reached over the versioned local channel. A theme pack is
@@ -6,17 +5,24 @@
 // built-in FallbackSurface takes over (project brief, sections 3.3 and 3.6).
 
 #include "nyx_api.h"
+#include "hostsettings.h"
 #include "playerclient.h"
+#include "shellintegration.h"
 #include "themebridge.h"
+#include "themecatalog.h"
 #include "thememanager.h"
+#include "windowshape.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QImage>
+#include <QJsonDocument>
 #include <QPainter>
+#include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -39,12 +45,16 @@ namespace {
 struct Options {
     QString theme;
     QStringList themesDirs;
+    QStringList files;
     QString validateSpec;
     QString screenshot;
     int screenshotDelayMs = 1500;
     bool listThemes = false;
     bool validate = false;
+    bool catalogue = false;
     bool noWatch = false;
+    bool noShell = false;
+    bool noSingleInstance = false;
     bool help = false;
 };
 
@@ -52,12 +62,13 @@ void setIdentity()
 {
     QCoreApplication::setApplicationName(QStringLiteral("Nyx"));
     QCoreApplication::setOrganizationName(QStringLiteral("Nyx"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.0"));
 }
 
 // nyx-host is built as a GUI-subsystem executable. When it is started from a
-// console or a script with --list-themes / --validate we borrow the parent
-// console so the output is visible; redirected pipes already work as-is.
+// console or a script with --list-themes / --validate / --catalogue we borrow
+// the parent console so the output is visible; redirected pipes already work
+// as-is.
 void ensureConsole()
 {
 #ifdef Q_OS_WIN
@@ -75,17 +86,23 @@ void ensureConsole()
 void printUsage(QTextStream& out)
 {
     out << "nyx-host - theme-driven music player host\n\n"
-           "Usage: nyx-host [options]\n\n"
-           "  --theme <id|dir>     Load this theme pack (default: first valid pack found)\n"
+           "Usage: nyx-host [options] [files...]\n\n"
+           "  --theme <id|dir>     Load this theme pack (default: last used, else first valid pack)\n"
            "  --themes-dir <dir>   Search <dir> for theme packs instead of the default\n"
            "                       locations (repeatable)\n"
            "  --list-themes        List discovered theme packs and exit\n"
            "  --validate <id|dir>  Validate a theme pack and exit (non-zero on errors)\n"
+           "  --catalogue          Print the theme component catalogue as JSON and exit\n"
            "  --no-watch           Do not hot-reload when the active pack's files change\n"
+           "  --no-shell           Do not bind SMTC media keys or taskbar thumbnail buttons\n"
+           "  --no-single-instance Do not hand off to (or listen for) a running host instance\n"
            "  --screenshot <file>  Save the rendered window to a PNG file once and exit\n"
            "  --screenshot-delay <ms>  Wait this long before taking the screenshot (default 1500)\n"
            "  --help               Show this text\n\n"
-           "Default theme locations: <exe>/themes and %APPDATA%/Nyx/themes\n";
+           "Positional file arguments open in the running host (single instance): the\n"
+           "first file replaces the queue and plays, the rest are appended.\n\n"
+           "Default theme locations: <exe>/themes and %APPDATA%/Nyx/themes\n"
+           "State and settings live under %APPDATA%/Nyx (override: NYX_SETTINGS_DIR).\n";
     out.flush();
 }
 
@@ -102,6 +119,10 @@ bool parseArgs(int argc, char* argv[], Options* opts, QString* error)
 {
     for (int i = 1; i < argc; ++i) {
         const QString arg = QString::fromLocal8Bit(argv[i]);
+        if (!arg.startsWith(QLatin1Char('-'))) {
+            opts->files << arg;
+            continue;
+        }
         QString key = arg;
         QString inlineValue;
         if (arg.startsWith(QLatin1String("--"))) {
@@ -140,8 +161,14 @@ bool parseArgs(int argc, char* argv[], Options* opts, QString* error)
             opts->validate = true;
         } else if (key == QLatin1String("--list-themes")) {
             opts->listThemes = true;
+        } else if (key == QLatin1String("--catalogue")) {
+            opts->catalogue = true;
         } else if (key == QLatin1String("--no-watch")) {
             opts->noWatch = true;
+        } else if (key == QLatin1String("--no-shell")) {
+            opts->noShell = true;
+        } else if (key == QLatin1String("--no-single-instance")) {
+            opts->noSingleInstance = true;
         } else if (key == QLatin1String("--screenshot")) {
             if (!takeValue(&opts->screenshot)) {
                 *error = QStringLiteral("--screenshot needs an output PNG path");
@@ -175,8 +202,8 @@ bool isCliMode(int argc, char* argv[])
     for (int i = 1; i < argc; ++i) {
         const QString arg = QString::fromLocal8Bit(argv[i]);
         if (arg == QLatin1String("--list-themes") || arg == QLatin1String("--validate")
-            || arg.startsWith(QLatin1String("--validate=")) || arg == QLatin1String("--help")
-            || arg == QLatin1String("-h")) {
+            || arg.startsWith(QLatin1String("--validate=")) || arg == QLatin1String("--catalogue")
+            || arg == QLatin1String("--help") || arg == QLatin1String("-h")) {
             return true;
         }
     }
@@ -199,6 +226,17 @@ int runCli(int argc, char* argv[])
     }
     if (opts.help) {
         printUsage(out);
+        return 0;
+    }
+    if (opts.catalogue) {
+        const QByteArray json = QJsonDocument(nyx::theme::catalogueJson()).toJson(QJsonDocument::Indented);
+        QFile stdoutFile;
+        if (!stdoutFile.open(stdout, QIODevice::WriteOnly)) {
+            errStream << "nyx-host: cannot write the catalogue to stdout\n";
+            return 1;
+        }
+        stdoutFile.write(json);
+        stdoutFile.flush();
         return 0;
     }
     const QStringList dirs = opts.themesDirs.isEmpty() ? defaultSearchDirs() : opts.themesDirs;
@@ -269,6 +307,16 @@ int runGui(int argc, char* argv[])
         return 0;
     }
     const QStringList dirs = opts.themesDirs.isEmpty() ? defaultSearchDirs() : opts.themesDirs;
+    const HostSettings saved = loadHostSettings();
+
+    // Single-instance hand-off: a second launch forwards its files to the
+    // running host (or asks it to come forward) and exits. Capture runs and
+    // --no-single-instance stay independent.
+    const QString instanceName = QStringLiteral("nyx-host-instance");
+    const bool useSingleInstance = opts.screenshot.isEmpty() && !opts.noSingleInstance;
+    if (useSingleInstance && SingleInstance::forwardIfRunning(instanceName, opts.files)) return 0;
+    SingleInstance instance;
+    if (useSingleInstance) instance.listen(instanceName);
 
     PlayerClient playerClient;
     ThemeBridge bridge(&playerClient);
@@ -282,50 +330,112 @@ int runGui(int argc, char* argv[])
     ThemeManager manager(&engine, &playerClient, &bridge);
     for (const QString& dir : dirs) manager.addSearchDir(dir);
 
+    // Process-wide native filter: click-through hit-testing for the theme
+    // silhouette (WM_NCHITTEST).
+    qApp->installNativeEventFilter(&windowShapeFilter());
+
     auto reportFailure = [&errStream](const QString& label, const QString& reason) {
         errStream << "nyx-host: theme " << label << " was rejected:\n" << reason << "\n";
         errStream.flush();
     };
 
+    auto tryLoad = [&](const QString& idOrDir, bool reportMissing) -> bool {
+        ThemeManager::Entry entry;
+        if (!manager.resolve(idOrDir, &entry)) {
+            if (reportMissing) {
+                errStream << "nyx-host: theme \"" << idOrDir << "\" was not found\n";
+                errStream.flush();
+            }
+            return false;
+        }
+        if (manager.load(entry)) return true;
+        reportFailure(QStringLiteral("\"%1\"").arg(idOrDir), manager.lastMessage());
+        return false;
+    };
+
     bool themeShown = false;
     if (!opts.theme.isEmpty()) {
-        ThemeManager::Entry entry;
-        if (!manager.resolve(opts.theme, &entry)) {
-            errStream << "nyx-host: theme \"" << opts.theme << "\" was not found\n";
-            errStream.flush();
-        } else if (manager.load(entry)) {
-            themeShown = true;
-        } else {
-            reportFailure(QStringLiteral("\"%1\"").arg(opts.theme), manager.lastMessage());
-        }
+        themeShown = tryLoad(opts.theme, true);
     } else {
-        const QList<ThemeManager::Entry> entries = manager.scan();
-        for (const ThemeManager::Entry& entry : entries) {
-            if (!entry.valid) continue;
-            if (manager.load(entry)) {
-                themeShown = true;
-                break;
+        if (!saved.themeId.isEmpty()) themeShown = tryLoad(saved.themeId, false);
+        if (!themeShown) {
+            const QList<ThemeManager::Entry> entries = manager.scan();
+            for (const ThemeManager::Entry& entry : entries) {
+                if (!entry.valid) continue;
+                if (manager.load(entry)) {
+                    themeShown = true;
+                    break;
+                }
+                reportFailure(QStringLiteral("\"%1\"").arg(entry.id), manager.lastMessage());
             }
-            reportFailure(QStringLiteral("\"%1\"").arg(entry.id), manager.lastMessage());
         }
     }
+
+    QPointer<QQuickWindow> activeWindow;
+    double currentOpacity = saved.opacity;
+    const bool useShell = !opts.noShell && opts.screenshot.isEmpty();
+    ShellIntegration shell(&playerClient);
+
+    // File arguments: the first opens (replaces the queue and plays), the rest
+    // are appended. They may arrive from the command line before the core is
+    // connected or later from a second launch over the single-instance channel.
+    QStringList pendingFiles = opts.files;
+    bool pendingActivate = false;
+    auto flushPendingFiles = [&]() {
+        if (!playerClient.connected()) return;
+        if (!pendingFiles.isEmpty()) {
+            const QStringList files = pendingFiles;
+            pendingFiles.clear();
+            playerClient.playFile(files.constFirst());
+            for (int i = 1; i < files.size(); ++i) playerClient.enqueuePath(files.at(i));
+        }
+        if (pendingActivate) {
+            pendingActivate = false;
+            if (activeWindow) {
+                activeWindow->show();
+                activeWindow->raise();
+                activeWindow->requestActivate();
+            }
+        }
+    };
+    QObject::connect(&playerClient, &PlayerClient::connectedChanged, &app, flushPendingFiles);
+    QObject::connect(&instance, &SingleInstance::activated, &app, [&](const QStringList& files) {
+        pendingFiles += files;
+        pendingActivate = true;
+        flushPendingFiles();
+    });
+
+    auto bindWindow = [&](QQuickWindow* window, bool restorePosition) {
+        if (!window) return;
+        window->setOpacity(qBound(0.2, currentOpacity, 1.0));
+        if (restorePosition && saved.hasPosition) window->setPosition(saved.position);
+        QObject::connect(window, &QWindow::opacityChanged, &app,
+                         [&currentOpacity](qreal opacity) { currentOpacity = opacity; });
+        activeWindow = window;
+        bridge.setWindow(window);
+        if (useShell) shell.attach(window);
+        flushPendingFiles();
+    };
 
     if (themeShown) {
         out << "[host] theme loaded: " << manager.currentThemeId() << "\n"
             << manager.lastReport().summary() << "\n";
         out.flush();
         manager.setWatching(!opts.noWatch);
-        QObject::connect(&manager, &ThemeManager::themeChanged, &app, [&out, &manager](const QString& id) {
-            out << "[host] theme reloaded: " << id << "\n"
-                << manager.lastReport().summary() << "\n";
-            out.flush();
-        });
+        QObject::connect(&manager, &ThemeManager::themeChanged, &app,
+                         [&out, &manager, &bindWindow](const QString& id) {
+                             out << "[host] theme reloaded: " << id << "\n"
+                                 << manager.lastReport().summary() << "\n";
+                             out.flush();
+                             bindWindow(manager.currentWindow(), false);
+                         });
         QObject::connect(&manager, &ThemeManager::themeRejected, &app,
                          [&errStream](const QString& message) {
                              errStream << "[host] reload rejected; keeping the theme on screen:\n"
                                        << message << "\n";
                              errStream.flush();
                          });
+        bindWindow(manager.currentWindow(), true);
     } else {
         out << "[host] no usable theme; using the built-in surface\n";
         out.flush();
@@ -336,7 +446,22 @@ int runGui(int argc, char* argv[])
         });
         engine.loadFromModule("Nyx.Host", "FallbackSurface");
         if (engine.rootObjects().isEmpty()) return EXIT_FAILURE;
+        QQuickWindow* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+        bindWindow(window, true);
     }
+
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&]() {
+        HostSettings snapshot;
+        snapshot.themeId = manager.currentThemeId();
+        if (activeWindow) {
+            snapshot.hasPosition = true;
+            snapshot.position = activeWindow->position();
+            snapshot.opacity = activeWindow->opacity();
+        } else {
+            snapshot.opacity = currentOpacity;
+        }
+        saveHostSettings(snapshot);
+    });
 
     // --screenshot renders for a moment, saves the window contents to a PNG and
     // exits; used to preview theme packs and to verify rendering without a
@@ -353,14 +478,15 @@ int runGui(int argc, char* argv[])
                 return;
             }
             QImage image = window->grabWindow();
-            // Apply the window mask (if any) to the saved image's alpha so the
-            // PNG shows the shaped silhouette rather than the bounding box. The
-            // grab is sized in device pixels (display scaling) while the mask is
-            // in logical window pixels, so render the region into an alpha layer
-            // at the grab's scale and punch the image through it. Both layers are
-            // pinned to a pixel ratio of 1 so the composite is a plain
-            // pixel-to-pixel blend.
-            const QRegion mask = window->mask();
+            // Apply the theme silhouette (if any) to the saved image's alpha so
+            // the PNG shows the shaped silhouette rather than the bounding box.
+            // The grab is sized in device pixels (display scaling) while the
+            // shape is in logical window pixels, so render the region into an
+            // alpha layer at the grab's scale and punch the image through it.
+            // Both layers are pinned to a pixel ratio of 1 so the composite is
+            // a plain pixel-to-pixel blend.
+            QRegion mask = manager.currentShape();
+            if (mask.isEmpty()) mask = window->mask();
             if (!mask.isEmpty() && !image.isNull()) {
                 const qreal scaleX = window->width() > 0 ? qreal(image.width()) / window->width() : 1.0;
                 const qreal scaleY = window->height() > 0 ? qreal(image.height()) / window->height() : 1.0;

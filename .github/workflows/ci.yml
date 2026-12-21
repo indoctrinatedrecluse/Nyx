@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Qt 6.12.1 (MSVC 2022 x64)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          arch: win64_msvc2022_64
+          modules: qtquick3d qtshadertools
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          -DNYX_BUILD_HOST=ON
+          -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build/ci --parallel
+
+      - name: Test core contract
+        shell: pwsh
+        env:
+          NYX_CORE: build/ci/src/core/nyx-core.exe
+          NYX_AUDIO_NULL: "1"
+        run: python tests/test_contract.py
+
+      - name: Test core formats, DSP and hardening
+        shell: pwsh
+        env:
+          NYX_CORE: build/ci/src/core/nyx-core.exe
+          NYX_AUDIO_NULL: "1"
+        run: python tests/test_formats.py
+
+      - name: Test host CLI and theme catalogue
+        shell: pwsh
+        env:
+          NYX_HOST: build/ci/nyx-host.exe
+        run: python tests/test_host_cli.py
+
+      - name: Test theme pack validation
+        shell: pwsh
+        env:
+          NYX_HOST: build/ci/nyx-host.exe
+        run: python tests/test_pack_validation.py

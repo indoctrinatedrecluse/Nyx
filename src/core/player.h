@@ -15,7 +15,22 @@ struct Track {
     std::string artist;
     std::string album;
     std::int64_t durationMs = 0;
+    float replayGainDb = 0.0f;  // REPLAYGAIN_*_GAIN tag in dB, 0 when untagged
 };
+
+// A named, ordered list of library track ids. Rows are addressed by index.
+struct Playlist {
+    std::string name;
+    std::vector<std::uint64_t> trackIds;
+};
+
+// A one-shot message for the host (rejected commands, unplayable files).
+struct Notice {
+    bool error = false;
+    std::string message;
+};
+
+struct CoreSettings;
 
 enum class PlaybackState { Stopped, Playing, Paused };
 enum class RepeatMode { Off, All, One };
@@ -39,9 +54,11 @@ struct AnalysisFrame {
 //
 // Audio runs through a private miniaudio playback device fed by a Decoder
 // (WAV/FLAC/MP3 via miniaudio, Ogg Vorbis via stb_vorbis, Ogg Opus via
-// libopus). The device thread renders samples, applies the 10-band EQ, preamp
-// and balance, then feeds an FFT analyser for the live visualiser. Tags come
-// from TagLib.
+// libopus, MP4/AAC via Media Foundation). The device thread renders samples,
+// applies the 10-band EQ, preamp, balance and ReplayGain, then feeds an FFT
+// analyser for the live visualiser. The next queue entry is preloaded and
+// chained sample-accurately at the end of the current stream (gapless). Tags
+// come from TagLib.
 class Player {
 public:
     Player();
@@ -59,6 +76,14 @@ public:
     const std::string& folder() const;
     const std::vector<Track>& library() const;
     const std::vector<Track>& queue() const;
+
+    // Queue editing and open-with. Enqueue appends a library or queue track;
+    // reorder moves a queue row; playFile replaces the queue with a single
+    // ad-hoc track and starts it; enqueuePath appends a file by path.
+    bool enqueue(std::uint64_t trackId);
+    bool reorderQueue(int from, int to);
+    bool playFile(const std::string& path);
+    bool enqueuePath(const std::string& path);
 
     // Transport
     bool playIndex(int index);
@@ -83,6 +108,36 @@ public:
     bool shuffle() const;
     bool removeFromQueue(int index);
 
+    // ReplayGain: applies REPLAYGAIN_TRACK_GAIN (album gain fallback) tags.
+    void toggleReplayGain();
+    void setReplayGain(bool enabled);
+    bool replayGainEnabled() const;
+
+    // Playlists. create makes the new list active; add/remove/reorder act on
+    // the active list; play replaces the queue with the active list starting
+    // at the given row.
+    bool createPlaylist(const std::string& name);
+    bool addToPlaylist(std::uint64_t trackId);
+    bool removeFromPlaylist(int row);
+    bool reorderPlaylist(int from, int to);
+    bool activatePlaylist(int index);
+    bool playPlaylist(int row);
+    bool deletePlaylist(int index);
+    const std::vector<Playlist>& playlists() const;
+    int activePlaylist() const;
+    std::uint64_t playlistRevision() const;
+
+    // Output devices. Names are the enumerated miniaudio device names; an
+    // empty name selects the system default.
+    std::vector<std::string> outputDevices() const;
+    const std::string& outputDevice() const;
+    bool selectOutputDevice(const std::string& name, std::string* error);
+    std::uint64_t outputRevision() const;
+
+    // One-shot notices for the host (errors and status messages).
+    void pushNotice(bool error, const std::string& message);
+    bool popNotice(Notice* out);
+
     // Sleep timer (minutes; 0 = off)
     void cycleSleep();
     void setSleepMinutes(int minutes);
@@ -105,6 +160,9 @@ public:
     float equalizerPreamp() const;
     float equalizerBalance() const;
     const std::array<float, kEqBandCount>& equalizerBands() const;
+
+    // Applies persisted settings once the library has been scanned.
+    void applySettings(const CoreSettings& settings);
 
     // Live audio analysis for visualisers.
     void analysisSnapshot(AnalysisFrame* out) const;

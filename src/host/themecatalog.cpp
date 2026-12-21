@@ -1,6 +1,9 @@
 #include "themecatalog.h"
 
+#include "nyx_api.h"
 #include "nyx_theme.h"
+
+#include <QJsonArray>
 
 namespace nyx::theme {
 
@@ -19,7 +22,12 @@ FieldInfo unsupportedField(const QString& name, ValueKind kind, const QString& n
 
 CommandArg arg(const QString& name, ValueKind kind, bool required = true)
 {
-    return CommandArg{name, kind, required};
+    return CommandArg{name, kind, required, false, 0.0, 0.0, {}};
+}
+
+CommandArg boundedArg(const QString& name, double min, double max)
+{
+    return CommandArg{name, ValueKind::Number, true, true, min, max, {}};
 }
 
 CommandInfo command(const QString& name, QList<CommandArg> args = {})
@@ -45,236 +53,270 @@ QList<ComponentInfo> buildComponents()
     QList<ComponentInfo> list;
 
     ComponentInfo transport;
-    transport.name = QString::fromLatin1("transport");
+    transport.name = QStringLiteral("transport");
     transport.fields = {
-        field(QString::fromLatin1("state"), ValueKind::Enum,
-              QString::fromLatin1("player.playbackState")),
-        field(QString::fromLatin1("track.id"), ValueKind::Number,
-              QString::fromLatin1("player.trackId")),
-        field(QString::fromLatin1("track.title"), ValueKind::String,
-              QString::fromLatin1("(player.hasTrack ? player.title : \"\")")),
-        field(QString::fromLatin1("track.artist"), ValueKind::String,
-              QString::fromLatin1("(player.hasTrack ? player.artist : \"\")")),
-        field(QString::fromLatin1("track.album"), ValueKind::String,
-              QString::fromLatin1("(player.hasTrack ? player.album : \"\")")),
-        field(QString::fromLatin1("track.durationMs"), ValueKind::Number,
-              QString::fromLatin1("player.durationMs")),
-        field(QString::fromLatin1("positionMs"), ValueKind::Number,
-              QString::fromLatin1("player.positionMs")),
-        field(QString::fromLatin1("durationMs"), ValueKind::Number,
-              QString::fromLatin1("player.durationMs")),
-        field(QString::fromLatin1("sleep"), ValueKind::Number,
-              QString::fromLatin1("player.sleepMinutes"), true,
+        field(QStringLiteral("state"), ValueKind::Enum,
+              QStringLiteral("player.playbackState")),
+        field(QStringLiteral("track.id"), ValueKind::Number,
+              QStringLiteral("player.trackId")),
+        field(QStringLiteral("track.title"), ValueKind::String,
+              QStringLiteral("(player.hasTrack ? player.title : \"\")")),
+        field(QStringLiteral("track.artist"), ValueKind::String,
+              QStringLiteral("(player.hasTrack ? player.artist : \"\")")),
+        field(QStringLiteral("track.album"), ValueKind::String,
+              QStringLiteral("(player.hasTrack ? player.album : \"\")")),
+        field(QStringLiteral("track.durationMs"), ValueKind::Number,
+              QStringLiteral("player.durationMs")),
+        field(QStringLiteral("positionMs"), ValueKind::Number,
+              QStringLiteral("player.positionMs")),
+        field(QStringLiteral("durationMs"), ValueKind::Number,
+              QStringLiteral("player.durationMs")),
+        field(QStringLiteral("sleep"), ValueKind::Number,
+              QStringLiteral("player.sleepMinutes"), true,
               QStringLiteral("sleep timer preset in minutes; 0 when off")),
-        field(QString::fromLatin1("sleepRemainingMs"), ValueKind::Number,
-              QString::fromLatin1("player.sleepRemainingMs"), true,
+        field(QStringLiteral("sleepRemainingMs"), ValueKind::Number,
+              QStringLiteral("player.sleepRemainingMs"), true,
               QStringLiteral("time left on the sleep timer in ms; 0 when off")),
+        field(QStringLiteral("replayGain"), ValueKind::Bool,
+              QStringLiteral("player.replayGain"), true,
+              QStringLiteral("ReplayGain tag compensation is on")),
     };
     transport.commands = {
-        command(QString::fromLatin1("play")),
-        command(QString::fromLatin1("pause")),
-        command(QString::fromLatin1("toggle")),
-        command(QString::fromLatin1("stop")),
-        command(QString::fromLatin1("next")),
-        command(QString::fromLatin1("previous")),
-        command(QString::fromLatin1("cycleSleep")),
+        command(QStringLiteral("play")),
+        command(QStringLiteral("pause")),
+        command(QStringLiteral("toggle")),
+        command(QStringLiteral("stop")),
+        command(QStringLiteral("next")),
+        command(QStringLiteral("previous")),
+        command(QStringLiteral("cycleSleep")),
+        command(QStringLiteral("toggleReplayGain")),
     };
     list.append(transport);
 
     ComponentInfo queue;
-    queue.name = QString::fromLatin1("queue");
+    queue.name = QStringLiteral("queue");
     queue.fields = {
-        field(QString::fromLatin1("items"), ValueKind::List,
-              QString::fromLatin1("player.queue")),
-        field(QString::fromLatin1("trackIds"), ValueKind::List,
-              QString::fromLatin1("player.queue.map(function(t) { return t.id })")),
-        field(QString::fromLatin1("currentIndex"), ValueKind::Number,
-              QString::fromLatin1("player.queueIndex")),
-        field(QString::fromLatin1("count"), ValueKind::Number,
-              QString::fromLatin1("player.queue.length")),
-        field(QString::fromLatin1("repeat"), ValueKind::Enum,
-              QString::fromLatin1("player.repeatMode"), true,
+        field(QStringLiteral("items"), ValueKind::List,
+              QStringLiteral("player.queue")),
+        field(QStringLiteral("trackIds"), ValueKind::List,
+              QStringLiteral("player.queue.map(function(t) { return t.id })")),
+        field(QStringLiteral("currentIndex"), ValueKind::Number,
+              QStringLiteral("player.queueIndex")),
+        field(QStringLiteral("count"), ValueKind::Number,
+              QStringLiteral("player.queue.length")),
+        field(QStringLiteral("repeat"), ValueKind::Enum,
+              QStringLiteral("player.repeatMode"), true,
               QStringLiteral("off, all or one")),
-        field(QString::fromLatin1("shuffle"), ValueKind::Bool,
-              QString::fromLatin1("player.shuffle")),
+        field(QStringLiteral("shuffle"), ValueKind::Bool,
+              QStringLiteral("player.shuffle")),
     };
     queue.commands = {
-        command(QString::fromLatin1("jump"), {arg(QString::fromLatin1("index"), ValueKind::Number)}),
-        command(QString::fromLatin1("cycleRepeat")),
-        command(QString::fromLatin1("toggleShuffle")),
-        command(QString::fromLatin1("dequeue"), {arg(QString::fromLatin1("index"), ValueKind::Number)}),
-        unsupportedCommand(QString::fromLatin1("enqueue"), kNotYet,
-                           {arg(QString::fromLatin1("trackId"), ValueKind::Number)}),
-        unsupportedCommand(QString::fromLatin1("reorder"), kNotYet,
-                           {arg(QString::fromLatin1("from"), ValueKind::Number),
-                            arg(QString::fromLatin1("to"), ValueKind::Number)}),
+        command(QStringLiteral("jump"), {arg(QStringLiteral("index"), ValueKind::Number)}),
+        command(QStringLiteral("cycleRepeat")),
+        command(QStringLiteral("toggleShuffle")),
+        command(QStringLiteral("dequeue"), {arg(QStringLiteral("index"), ValueKind::Number)}),
+        command(QStringLiteral("enqueue"),
+                {arg(QStringLiteral("trackId"), ValueKind::Number)}),
+        command(QStringLiteral("reorder"),
+                {arg(QStringLiteral("from"), ValueKind::Number),
+                 arg(QStringLiteral("to"), ValueKind::Number)}),
     };
     list.append(queue);
 
     ComponentInfo volume;
-    volume.name = QString::fromLatin1("volume");
+    volume.name = QStringLiteral("volume");
     volume.fields = {
-        field(QString::fromLatin1("level"), ValueKind::Number,
-              QString::fromLatin1("player.volume")),
-        field(QString::fromLatin1("muted"), ValueKind::Bool,
-              QString::fromLatin1("player.muted")),
+        field(QStringLiteral("level"), ValueKind::Number,
+              QStringLiteral("player.volume")),
+        field(QStringLiteral("muted"), ValueKind::Bool,
+              QStringLiteral("player.muted")),
     };
     volume.commands = {
-        command(QString::fromLatin1("setLevel"), {arg(QString::fromLatin1("level"), ValueKind::Number)}),
-        command(QString::fromLatin1("setMuted"), {arg(QString::fromLatin1("muted"), ValueKind::Bool)}),
+        command(QStringLiteral("setLevel"), {boundedArg(QStringLiteral("level"), 0.0, 1.0)}),
+        command(QStringLiteral("setMuted"), {arg(QStringLiteral("muted"), ValueKind::Bool)}),
     };
     list.append(volume);
 
     ComponentInfo equalizer;
-    equalizer.name = QString::fromLatin1("equalizer");
+    equalizer.name = QStringLiteral("equalizer");
     equalizer.fields = {
-        field(QString::fromLatin1("enabled"), ValueKind::Bool,
-              QString::fromLatin1("player.eqEnabled")),
-        field(QString::fromLatin1("preset"), ValueKind::Enum,
-              QString::fromLatin1("player.eqPreset"), true,
+        field(QStringLiteral("enabled"), ValueKind::Bool,
+              QStringLiteral("player.eqEnabled")),
+        field(QStringLiteral("preset"), ValueKind::Enum,
+              QStringLiteral("player.eqPreset"), true,
               QStringLiteral("Flat, Rock, Pop, ..., Custom")),
-        field(QString::fromLatin1("preamp"), ValueKind::Number,
-              QString::fromLatin1("player.eqPreamp"), true,
+        field(QStringLiteral("preamp"), ValueKind::Number,
+              QStringLiteral("player.eqPreamp"), true,
               QStringLiteral("dB, -12..12")),
-        field(QString::fromLatin1("balance"), ValueKind::Number,
-              QString::fromLatin1("player.eqBalance"), true,
+        field(QStringLiteral("balance"), ValueKind::Number,
+              QStringLiteral("player.eqBalance"), true,
               QStringLiteral("-1 (left) .. 0 (centre) .. 1 (right)")),
-        field(QString::fromLatin1("bands"), ValueKind::List,
-              QString::fromLatin1("player.eqBands"), true,
+        field(QStringLiteral("bands"), ValueKind::List,
+              QStringLiteral("player.eqBands"), true,
               QStringLiteral("ten band gains in dB: 31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Hz; bind an element with \"index\"")),
     };
     equalizer.commands = {
-        command(QString::fromLatin1("toggle")),
-        command(QString::fromLatin1("setBand"),
-                {arg(QString::fromLatin1("band"), ValueKind::Number),
-                 arg(QString::fromLatin1("value"), ValueKind::Number)}),
-        command(QString::fromLatin1("setPreamp"), {arg(QString::fromLatin1("value"), ValueKind::Number)}),
-        command(QString::fromLatin1("setBalance"), {arg(QString::fromLatin1("value"), ValueKind::Number)}),
-        command(QString::fromLatin1("nextPreset")),
-        command(QString::fromLatin1("previousPreset")),
-        command(QString::fromLatin1("reset")),
+        command(QStringLiteral("toggle")),
+        command(QStringLiteral("setBand"),
+                {boundedArg(QStringLiteral("band"), 0.0, 9.0),
+                 boundedArg(QStringLiteral("value"), -12.0, 12.0)}),
+        command(QStringLiteral("setPreamp"),
+                {boundedArg(QStringLiteral("value"), -12.0, 12.0)}),
+        command(QStringLiteral("setBalance"),
+                {boundedArg(QStringLiteral("value"), -1.0, 1.0)}),
+        command(QStringLiteral("nextPreset")),
+        command(QStringLiteral("previousPreset")),
+        command(QStringLiteral("reset")),
     };
     list.append(equalizer);
 
     ComponentInfo seek;
-    seek.name = QString::fromLatin1("seek");
+    seek.name = QStringLiteral("seek");
     seek.fields = {
-        field(QString::fromLatin1("bufferedMs"), ValueKind::Number,
-              QString::fromLatin1("player.durationMs"), true,
+        field(QStringLiteral("bufferedMs"), ValueKind::Number,
+              QStringLiteral("player.durationMs"), true,
               QStringLiteral("local files are fully buffered")),
-        field(QString::fromLatin1("seekableRange"), ValueKind::Number,
-              QString::fromLatin1("player.durationMs"), true,
+        field(QStringLiteral("seekableRange"), ValueKind::Number,
+              QStringLiteral("player.durationMs"), true,
               QStringLiteral("length in ms of the seekable range, which starts at 0")),
     };
     seek.commands = {
-        command(QString::fromLatin1("seekTo"), {arg(QString::fromLatin1("positionMs"), ValueKind::Number)}),
-        command(QString::fromLatin1("seekBy"), {arg(QString::fromLatin1("deltaMs"), ValueKind::Number)}),
+        command(QStringLiteral("seekTo"), {arg(QStringLiteral("positionMs"), ValueKind::Number)}),
+        command(QStringLiteral("seekBy"), {arg(QStringLiteral("deltaMs"), ValueKind::Number)}),
     };
     list.append(seek);
 
     ComponentInfo library;
-    library.name = QString::fromLatin1("library");
+    library.name = QStringLiteral("library");
     library.fields = {
-        field(QString::fromLatin1("folder"), ValueKind::String,
-              QString::fromLatin1("player.libraryFolder")),
-        field(QString::fromLatin1("tracks"), ValueKind::List,
-              QString::fromLatin1("player.library")),
-        field(QString::fromLatin1("count"), ValueKind::Number,
-              QString::fromLatin1("player.library.length")),
-        field(QString::fromLatin1("artists"), ValueKind::List,
-              QString::fromLatin1("player.library.map(function(t) { return t.artist })"
-                                  ".filter(function(a, i, all) { return a.length > 0 && all.indexOf(a) === i })")),
-        field(QString::fromLatin1("albums"), ValueKind::List,
-              QString::fromLatin1("player.library.map(function(t) { return t.album })"
-                                  ".filter(function(a, i, all) { return a.length > 0 && all.indexOf(a) === i })")),
-        unsupportedField(QString::fromLatin1("query"), ValueKind::String, kNotYet),
-        unsupportedField(QString::fromLatin1("selection"), ValueKind::Object, kNotYet),
+        field(QStringLiteral("folder"), ValueKind::String,
+              QStringLiteral("player.libraryFolder")),
+        field(QStringLiteral("tracks"), ValueKind::List,
+              QStringLiteral("player.library"), true,
+              QStringLiteral("tracks matching \"query\" (the whole library when empty)")),
+        field(QStringLiteral("count"), ValueKind::Number,
+              QStringLiteral("player.library.length")),
+        field(QStringLiteral("artists"), ValueKind::List,
+              QStringLiteral("player.library.map(function(t) { return t.artist })"
+                              ".filter(function(a, i, all) { return a.length > 0 && all.indexOf(a) === i })")),
+        field(QStringLiteral("albums"), ValueKind::List,
+              QStringLiteral("player.library.map(function(t) { return t.album })"
+                              ".filter(function(a, i, all) { return a.length > 0 && all.indexOf(a) === i })")),
+        field(QStringLiteral("query"), ValueKind::String,
+              QStringLiteral("player.libraryQuery"), true,
+              QStringLiteral("search text filtering tracks, artists, albums and count")),
+        field(QStringLiteral("selection"), ValueKind::Number,
+              QStringLiteral("player.librarySelection"), true,
+              QStringLiteral("row index into the current results; -1 when none")),
     };
     library.commands = {
-        command(QString::fromLatin1("refresh")),
-        unsupportedCommand(QString::fromLatin1("search"), kNotYet,
-                           {arg(QString::fromLatin1("query"), ValueKind::String)}),
-        unsupportedCommand(QString::fromLatin1("select"), kNotYet,
-                           {arg(QString::fromLatin1("index"), ValueKind::Number)}),
+        command(QStringLiteral("refresh")),
+        command(QStringLiteral("search"),
+                {arg(QStringLiteral("query"), ValueKind::String)}),
+        command(QStringLiteral("select"),
+                {arg(QStringLiteral("index"), ValueKind::Number)}),
     };
     list.append(library);
 
     ComponentInfo playlists;
-    playlists.name = QString::fromLatin1("playlists");
-    playlists.available = false;
-    playlists.note = kNotYet;
+    playlists.name = QStringLiteral("playlists");
     playlists.fields = {
-        field(QString::fromLatin1("playlists"), ValueKind::List, QStringLiteral("[]")),
-        field(QString::fromLatin1("items"), ValueKind::List, QStringLiteral("[]")),
-        field(QString::fromLatin1("activePlaylist"), ValueKind::Object, QStringLiteral("null")),
+        field(QStringLiteral("playlists"), ValueKind::List,
+              QStringLiteral("player.playlists"), true,
+              QStringLiteral("[{name, trackIds, count}]")),
+        field(QStringLiteral("items"), ValueKind::List,
+              QStringLiteral("player.playlists"), true,
+              QStringLiteral("alias of \"playlists\"")),
+        field(QStringLiteral("activePlaylist"), ValueKind::Object,
+              QStringLiteral("player.activePlaylist"), true,
+              QStringLiteral("{index, name, count, trackIds}; index -1 when none is active")),
     };
     playlists.commands = {
-        unsupportedCommand(QString::fromLatin1("create"), kNotYet,
-                           {arg(QString::fromLatin1("name"), ValueKind::String)}),
-        unsupportedCommand(QString::fromLatin1("add"), kNotYet,
-                           {arg(QString::fromLatin1("trackId"), ValueKind::Number)}),
-        unsupportedCommand(QString::fromLatin1("remove"), kNotYet,
-                           {arg(QString::fromLatin1("index"), ValueKind::Number)}),
-        unsupportedCommand(QString::fromLatin1("reorder"), kNotYet,
-                           {arg(QString::fromLatin1("from"), ValueKind::Number),
-                            arg(QString::fromLatin1("to"), ValueKind::Number)}),
+        command(QStringLiteral("create"),
+                {arg(QStringLiteral("name"), ValueKind::String)}),
+        command(QStringLiteral("add"),
+                {arg(QStringLiteral("trackId"), ValueKind::Number)}),
+        command(QStringLiteral("remove"),
+                {arg(QStringLiteral("index"), ValueKind::Number)}),
+        command(QStringLiteral("reorder"),
+                {arg(QStringLiteral("from"), ValueKind::Number),
+                 arg(QStringLiteral("to"), ValueKind::Number)}),
+        command(QStringLiteral("activate"),
+                {arg(QStringLiteral("index"), ValueKind::Number)}),
+        command(QStringLiteral("play"),
+                {arg(QStringLiteral("index"), ValueKind::Number)}),
+        command(QStringLiteral("delete"),
+                {arg(QStringLiteral("index"), ValueKind::Number)}),
     };
     list.append(playlists);
 
+    ComponentInfo audio;
+    audio.name = QStringLiteral("audio");
+    audio.fields = {
+        field(QStringLiteral("output"), ValueKind::String,
+              QStringLiteral("player.audioOutput"), true,
+              QStringLiteral("current output device name")),
+        field(QStringLiteral("devices"), ValueKind::List,
+              QStringLiteral("player.audioDevices"), true,
+              QStringLiteral("names of the available output devices")),
+    };
+    audio.commands = {
+        command(QStringLiteral("select"),
+                {arg(QStringLiteral("name"), ValueKind::String)}),
+    };
+    list.append(audio);
+
     ComponentInfo analysis;
-    analysis.name = QString::fromLatin1("analysis");
+    analysis.name = QStringLiteral("analysis");
     analysis.fields = {
-        field(QString::fromLatin1("spectrum"), ValueKind::List,
-              QString::fromLatin1("player.spectrum"), true,
+        field(QStringLiteral("spectrum"), ValueKind::List,
+              QStringLiteral("player.spectrum"), true,
               QStringLiteral("16 log-spaced bands (30 Hz to 16 kHz), each 0..1")),
-        field(QString::fromLatin1("level"), ValueKind::Number,
-              QString::fromLatin1("player.audioLevel"), true,
+        field(QStringLiteral("level"), ValueKind::Number,
+              QStringLiteral("player.audioLevel"), true,
               QStringLiteral("overall output level, 0..1")),
-        field(QString::fromLatin1("beat"), ValueKind::Bool,
-              QString::fromLatin1("player.beat"), true,
+        field(QStringLiteral("beat"), ValueKind::Bool,
+              QStringLiteral("player.beat"), true,
               QStringLiteral("short pulse on detected beats")),
-        field(QString::fromLatin1("waveform"), ValueKind::List,
-              QString::fromLatin1("player.waveform"), true,
+        field(QStringLiteral("waveform"), ValueKind::List,
+              QStringLiteral("player.waveform"), true,
               QStringLiteral("48 signed waveform points, -1..1")),
     };
     list.append(analysis);
 
     ComponentInfo source;
-    source.name = QString::fromLatin1("source");
+    source.name = QStringLiteral("source");
     source.fields = {
-        field(QString::fromLatin1("provider"), ValueKind::String, quote("local")),
-        field(QString::fromLatin1("kind"), ValueKind::String, quote("local")),
-        field(QString::fromLatin1("capabilities.analysis"), ValueKind::Bool, QStringLiteral("true")),
-        field(QString::fromLatin1("capabilities.seek"), ValueKind::Bool, QStringLiteral("true")),
-        field(QString::fromLatin1("capabilities.metadata"), ValueKind::Bool, QStringLiteral("true")),
-        field(QString::fromLatin1("capabilities.stream"), ValueKind::Bool, QStringLiteral("false")),
-        field(QString::fromLatin1("error"), ValueKind::String, quote("")),
-    };
-    source.commands = {
-        unsupportedCommand(QString::fromLatin1("switch"), kNotYet,
-                           {arg(QString::fromLatin1("provider"), ValueKind::String)}),
-        unsupportedCommand(QString::fromLatin1("reauth"), kNotYet),
+        field(QStringLiteral("provider"), ValueKind::String, quote("local")),
+        field(QStringLiteral("kind"), ValueKind::String, quote("local")),
+        field(QStringLiteral("capabilities.analysis"), ValueKind::Bool, QStringLiteral("true")),
+        field(QStringLiteral("capabilities.seek"), ValueKind::Bool, QStringLiteral("true")),
+        field(QStringLiteral("capabilities.metadata"), ValueKind::Bool, QStringLiteral("true")),
+        field(QStringLiteral("capabilities.stream"), ValueKind::Bool, QStringLiteral("false")),
+        field(QStringLiteral("error"), ValueKind::String, quote("")),
     };
     list.append(source);
 
     ComponentInfo window;
-    window.name = QString::fromLatin1("window");
+    window.name = QStringLiteral("window");
     window.fields = {
-        field(QString::fromLatin1("width"), ValueKind::Number, QStringLiteral("nyx.windowWidth")),
-        field(QString::fromLatin1("height"), ValueKind::Number, QStringLiteral("nyx.windowHeight")),
-        field(QString::fromLatin1("focused"), ValueKind::Bool, QStringLiteral("nyx.windowFocused")),
-        field(QString::fromLatin1("alwaysOnTop"), ValueKind::Bool, QStringLiteral("nyx.windowAlwaysOnTop")),
-        unsupportedField(QString::fromLatin1("opacity"), ValueKind::Number, kNotYet),
+        field(QStringLiteral("width"), ValueKind::Number, QStringLiteral("nyx.windowWidth")),
+        field(QStringLiteral("height"), ValueKind::Number, QStringLiteral("nyx.windowHeight")),
+        field(QStringLiteral("focused"), ValueKind::Bool, QStringLiteral("nyx.windowFocused")),
+        field(QStringLiteral("alwaysOnTop"), ValueKind::Bool, QStringLiteral("nyx.windowAlwaysOnTop")),
+        field(QStringLiteral("opacity"), ValueKind::Number, QStringLiteral("nyx.windowOpacity"), true,
+              QStringLiteral("window opacity, 0.2..1.0")),
     };
     window.commands = {
-        command(QString::fromLatin1("close")),
-        command(QString::fromLatin1("minimize")),
-        command(QString::fromLatin1("toggleAlwaysOnTop")),
-        command(QString::fromLatin1("move")),
-        unsupportedCommand(QString::fromLatin1("resize"), kNotYet,
-                           {arg(QString::fromLatin1("width"), ValueKind::Number),
-                            arg(QString::fromLatin1("height"), ValueKind::Number)}),
-        unsupportedCommand(QString::fromLatin1("setShape"), kNotYet),
+        command(QStringLiteral("close")),
+        command(QStringLiteral("minimize")),
+        command(QStringLiteral("toggleAlwaysOnTop")),
+        command(QStringLiteral("move")),
+        command(QStringLiteral("resize"),
+                {boundedArg(QStringLiteral("width"), 200.0, 8192.0),
+                 boundedArg(QStringLiteral("height"), 150.0, 8192.0)}),
+        command(QStringLiteral("setOpacity"),
+                {boundedArg(QStringLiteral("value"), 0.2, 1.0)}),
     };
     list.append(window);
 
@@ -352,6 +394,72 @@ QString neutralConstant(ValueKind kind)
     case ValueKind::Object: return QStringLiteral("null");
     }
     return QStringLiteral("null");
+}
+
+QJsonObject catalogueJson()
+{
+    QJsonObject root;
+    root.insert(QStringLiteral("themeApi"),
+                QStringLiteral("%1.%2").arg(theme_api::kApiMajor).arg(theme_api::kApiMinor));
+    root.insert(QStringLiteral("contract"),
+                QStringLiteral("%1.%2").arg(api::kContractMajor).arg(api::kContractMinor));
+    root.insert(QStringLiteral("tier"), QString::fromLatin1(theme_api::kTierStandard));
+
+    QJsonArray componentList;
+    for (const ComponentInfo& component : components()) {
+        QJsonObject comp;
+        comp.insert(QStringLiteral("name"), component.name);
+        comp.insert(QStringLiteral("available"), component.available);
+        if (!component.note.isEmpty()) comp.insert(QStringLiteral("note"), component.note);
+
+        QJsonArray fields;
+        for (const FieldInfo& entry : component.fields) {
+            QJsonObject f;
+            f.insert(QStringLiteral("name"), entry.name);
+            f.insert(QStringLiteral("kind"), valueKindName(entry.kind));
+            f.insert(QStringLiteral("supported"), entry.supported);
+            if (!entry.note.isEmpty()) f.insert(QStringLiteral("note"), entry.note);
+            fields.append(f);
+        }
+        comp.insert(QStringLiteral("fields"), fields);
+
+        QJsonArray commands;
+        for (const CommandInfo& entry : component.commands) {
+            QJsonObject c;
+            c.insert(QStringLiteral("name"), component.name + QLatin1Char('.') + entry.name);
+            c.insert(QStringLiteral("supported"), entry.supported);
+            if (!entry.note.isEmpty()) c.insert(QStringLiteral("note"), entry.note);
+            QJsonArray args;
+            for (const CommandArg& ca : entry.args) {
+                QJsonObject a;
+                a.insert(QStringLiteral("name"), ca.name);
+                a.insert(QStringLiteral("kind"), valueKindName(ca.kind));
+                a.insert(QStringLiteral("required"), ca.required);
+                if (ca.bounded) {
+                    a.insert(QStringLiteral("min"), ca.min);
+                    a.insert(QStringLiteral("max"), ca.max);
+                }
+                if (!ca.values.isEmpty())
+                    a.insert(QStringLiteral("values"), QJsonArray::fromStringList(ca.values));
+                args.append(a);
+            }
+            c.insert(QStringLiteral("args"), args);
+            commands.append(c);
+        }
+        comp.insert(QStringLiteral("commands"), commands);
+        componentList.append(comp);
+    }
+    root.insert(QStringLiteral("components"), componentList);
+
+    QJsonArray slotList;
+    for (const SlotInfo& slot : slotTable()) {
+        QJsonObject s;
+        s.insert(QStringLiteral("name"), slot.name);
+        s.insert(QStringLiteral("dockWeight"), slot.dockWeight);
+        slotList.append(s);
+    }
+    root.insert(QStringLiteral("slots"), slotList);
+    return root;
 }
 
 }  // namespace nyx::theme

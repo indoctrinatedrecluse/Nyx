@@ -13,6 +13,8 @@ add_executable(nyx_core
     channel.cpp
     decoder.cpp
     ogg_opus.cpp
+    json.cpp
+    store.cpp
     vorbis_bridge.c
     "${NYX_STB_VORBIS_FILE}"
 )
@@ -35,8 +37,9 @@ target_link_libraries(nyx_core PRIVATE tag opus)
 
 if(WIN32)
     target_compile_definitions(nyx_core PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-    # WASAPI backend uses COM.
-    target_link_libraries(nyx_core PRIVATE ole32)
+    # WASAPI backend uses COM; MP4/AAC decoding uses Media Foundation.
+    target_sources(nyx_core PRIVATE mf_decoder.cpp)
+    target_link_libraries(nyx_core PRIVATE ole32 mfplat mfreadwrite mfuuid)
     # Embed the Nyx icon in the executable.
     set(NYX_ICON_ICO "${PROJECT_SOURCE_DIR}/assets/icon/nyx.ico")
     configure_file("${PROJECT_SOURCE_DIR}/assets/icon/nyx.rc.in"

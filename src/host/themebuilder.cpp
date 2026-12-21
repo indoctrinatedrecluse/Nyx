@@ -175,7 +175,10 @@ int compareVersion(int aMajor, int aMinor, int bMajor, int bMinor)
 }
 
 // Accepts "1.0", "1", "1.x", ">=1.0 <2.0", "^1.0" and combinations. Evaluated
-// against the host's theme api version.
+// against the host's theme api version. A bare version ("1.0") means "built
+// for 1.0 or newer within the same major line": minor api bumps are additive,
+// so a 1.0 pack stays valid on a 1.1 host while a pack asking for 1.2 is
+// rejected by a 1.1 host.
 bool apiRangeSatisfies(const QString& range, QString* why)
 {
     const QStringList tokens = range.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
@@ -207,7 +210,8 @@ bool apiRangeSatisfies(const QString& range, QString* why)
             // "1" or "1.x" means the whole major line.
             ok = theme_api::kApiMajor == static_cast<std::uint32_t>(major);
         } else if (op == QLatin1String("=")) {
-            ok = cmp == 0;
+            ok = theme_api::kApiMajor == static_cast<std::uint32_t>(major)
+                && theme_api::kApiMinor >= static_cast<std::uint32_t>(minor);
         } else if (op == QLatin1String(">=")) {
             ok = cmp >= 0;
         } else if (op == QLatin1String(">")) {
@@ -776,7 +780,7 @@ bool Builder::buildBindingExpr(const QJsonObject& b, const TargetSpec& spec, boo
         const QString fname = b.value(QStringLiteral("field")).toString();
         const ComponentInfo* comp = findComponent(cname);
         if (!comp) {
-            *err = QStringLiteral("unknown component \"%1\" (catalogue: transport, queue, volume, equalizer, seek, library, playlists, analysis, source, window)").arg(cname);
+            *err = QStringLiteral("unknown component \"%1\" (catalogue: transport, queue, volume, equalizer, seek, library, playlists, audio, analysis, source, window)").arg(cname);
             return false;
         }
         const FieldInfo* f = findField(*comp, fname);
@@ -970,6 +974,27 @@ TargetKind argTargetKind(ValueKind kind)
     }
 }
 
+// Checks a literal command argument against the range or value list declared in
+// the catalogue. Tokens ("@index", "@item.x", "@invert") are dynamic and are
+// not checked here; the bridge and the core clamp or reject them at runtime.
+bool checkArgLiteral(const CommandArg& ca, const QJsonValue& value, QString* err)
+{
+    if (ca.bounded && value.isDouble()) {
+        const double v = value.toDouble();
+        if (v < ca.min || v > ca.max) {
+            *err = QStringLiteral("must be between %1 and %2 (got %3)")
+                       .arg(qmlNumber(ca.min), qmlNumber(ca.max), qmlNumber(v));
+            return false;
+        }
+    }
+    if (!ca.values.isEmpty()
+        && (!value.isString() || !ca.values.contains(value.toString()))) {
+        *err = QStringLiteral("must be one of: %1").arg(ca.values.join(QStringLiteral(", ")));
+        return false;
+    }
+    return true;
+}
+
 bool Builder::resolveAction(const QJsonObject& action, const ElemCtx& ctx, QString* call, QString* err)
 {
     if (!action.value(QStringLiteral("command")).isString()) { *err = QStringLiteral("action needs a \"command\" string"); return false; }
@@ -1027,9 +1052,15 @@ bool Builder::resolveAction(const QJsonObject& action, const ElemCtx& ctx, QStri
                 *err = QStringLiteral("unknown token \"%1\" (available: @invert, @index, @item.<field>)").arg(token);
                 return false;
             }
-        } else if (!literalFor(av, argTargetKind(ca.kind), &expr, err)) {
-            *err = QStringLiteral("argument \"%1\": %2").arg(ca.name, *err);
-            return false;
+        } else {
+            if (!literalFor(av, argTargetKind(ca.kind), &expr, err)) {
+                *err = QStringLiteral("argument \"%1\": %2").arg(ca.name, *err);
+                return false;
+            }
+            if (!checkArgLiteral(ca, av, err)) {
+                *err = QStringLiteral("argument \"%1\": %2").arg(ca.name, *err);
+                return false;
+            }
         }
         parts << QStringLiteral("%1: %2").arg(qmlString(ca.name), expr);
     }
@@ -1332,6 +1363,11 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
             if (extra.contains(ca.name)) {
                 QString literal, err;
                 if (!literalFor(extra.value(ca.name), argTargetKind(ca.kind), &literal, &err)) {
+                    error(file, cmdLine, where + QStringLiteral(".command.args.") + ca.name,
+                          QStringLiteral("argument \"%1\": %2").arg(ca.name, err));
+                    return false;
+                }
+                if (!checkArgLiteral(ca, extra.value(ca.name), &err)) {
                     error(file, cmdLine, where + QStringLiteral(".command.args.") + ca.name,
                           QStringLiteral("argument \"%1\": %2").arg(ca.name, err));
                     return false;

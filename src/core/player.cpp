@@ -1,14 +1,18 @@
 #include "player.h"
 
 #include "decoder.h"
+#include "store.h"
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <exception>
 #include <filesystem>
 #include <mutex>
@@ -26,6 +30,8 @@
 #include <audioproperties.h>
 #include <fileref.h>
 #include <tag.h>
+#include <tfile.h>
+#include <tpropertymap.h>
 
 namespace nyx {
 
@@ -48,6 +54,69 @@ std::string toUtf8(const fs::path& path)
 std::string tagString(const TagLib::String& value)
 {
     return value.isEmpty() ? std::string() : value.to8Bit(true);
+}
+
+fs::path pathFromUtf8(const std::string& utf8)
+{
+    return fs::path(std::u8string(utf8.begin(), utf8.end()));
+}
+
+bool parseGainDb(const std::string& raw, float* out)
+{
+    const char* begin = raw.c_str();
+    while (*begin == ' ' || *begin == '\t') ++begin;
+    char* end = nullptr;
+    const double value = std::strtod(begin, &end);
+    if (end == begin || !std::isfinite(value)) return false;
+    *out = std::clamp(static_cast<float>(value), -51.0f, 51.0f);
+    return true;
+}
+
+bool findReplayGainKey(const TagLib::PropertyMap& properties, const char* key, float* outDb)
+{
+    for (auto it = properties.begin(); it != properties.end(); ++it) {
+        std::string name = tagString(it->first);
+        std::transform(name.begin(), name.end(), name.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        if (name != key || it->second.isEmpty()) continue;
+        if (parseGainDb(tagString(it->second.front()), outDb)) return true;
+    }
+    return false;
+}
+
+float replayGainFromProperties(const TagLib::PropertyMap& properties)
+{
+    float db = 0.0f;
+    if (findReplayGainKey(properties, "REPLAYGAIN_TRACK_GAIN", &db)) return db;
+    if (findReplayGainKey(properties, "REPLAYGAIN_ALBUM_GAIN", &db)) return db;
+    return 0.0f;
+}
+
+float replayGainLinear(float db)
+{
+    return db == 0.0f ? 1.0f : std::pow(10.0f, db / 20.0f);
+}
+
+Track makeTrackFromFile(std::uint64_t id, const fs::path& file)
+{
+    Track track;
+    track.id = id;
+    track.path = toUtf8(file);
+    track.title = toUtf8(file.stem());
+
+    const std::wstring widePath = file.wstring();
+    TagLib::FileRef ref(TagLib::FileName(widePath.c_str()));
+    if (ref.isNull()) return track;
+    if (TagLib::Tag* tag = ref.tag()) {
+        if (!tag->title().isEmpty()) track.title = tagString(tag->title());
+        track.artist = tagString(tag->artist());
+        track.album = tagString(tag->album());
+    }
+    if (const TagLib::AudioProperties* props = ref.audioProperties())
+        track.durationMs = props->lengthInMilliseconds();
+    if (TagLib::File* tagFile = ref.file())
+        track.replayGainDb = replayGainFromProperties(tagFile->properties());
+    return track;
 }
 
 constexpr std::array<float, kEqBandCount> kBandFrequencies = {
@@ -169,6 +238,34 @@ struct Player::Impl {
     int sleepMinutes = 0;
     Clock::time_point sleepDeadline{};
 
+    // ReplayGain: a master multiplier applied while enabled.
+    std::atomic<bool> replayGainEnabled{true};
+    std::atomic<float> replayGainGain{1.0f};
+
+    // Gapless preload: the successor decoder is opened on the main thread and
+    // consumed by the device thread when the current stream runs dry.
+    std::unique_ptr<Decoder> nextDecoder;
+    int nextIndex = -1;
+    std::uint64_t nextLength = 0;
+    float nextReplayGainGain = 1.0f;
+    std::atomic<int> chainedTo{-1};
+
+    // Playlists
+    std::vector<Playlist> playlists;
+    int activePlaylist = -1;
+    std::uint64_t playlistRevision = 0;
+
+    // Notices waiting for the main loop to forward to the host.
+    std::mutex noticeMutex;
+    std::deque<Notice> notices;
+
+    // Audio output device
+    ma_context context{};
+    bool contextReady = false;
+    std::string outputDevice;
+    std::uint64_t outputRevision = 0;
+    std::atomic<std::uint64_t> adhocCounter{1000000000ull};
+
     mutable std::mutex analysisMutex;
     AnalysisFrame analysis;
     std::array<float, kFftSize> fftInput{};
@@ -231,6 +328,212 @@ struct Player::Impl {
         eqPreampGain.store(std::pow(10.0f, eqPreampDb / 20.0f));
     }
 
+    // ---- notices ---------------------------------------------------------
+
+    void pushNotice(bool error, std::string message)
+    {
+        std::lock_guard<std::mutex> lock(noticeMutex);
+        if (notices.size() >= 64) notices.pop_front();
+        notices.push_back(Notice{error, std::move(message)});
+    }
+
+    bool popNotice(Notice* out)
+    {
+        std::lock_guard<std::mutex> lock(noticeMutex);
+        if (notices.empty()) return false;
+        if (out) *out = std::move(notices.front());
+        notices.pop_front();
+        return true;
+    }
+
+    // ---- replaygain ------------------------------------------------------
+
+    void refreshReplayGain()
+    {
+        const bool enabled = replayGainEnabled.load();
+        float current = 1.0f;
+        if (queueIndex >= 0 && queueIndex < static_cast<int>(queue.size()))
+            current = enabled ? replayGainLinear(queue[queueIndex].replayGainDb) : 1.0f;
+        replayGainGain.store(current);
+        std::lock_guard<std::mutex> lock(mutex);
+        if (nextIndex >= 0 && nextIndex < static_cast<int>(queue.size()))
+            nextReplayGainGain = enabled ? replayGainLinear(queue[nextIndex].replayGainDb) : 1.0f;
+        else
+            nextReplayGainGain = 1.0f;
+    }
+
+    // ---- gapless preload -------------------------------------------------
+
+    int successorIndex(int fromIndex, bool wrap) const
+    {
+        const int count = static_cast<int>(queue.size());
+        if (count == 0 || fromIndex < 0 || fromIndex >= count) return -1;
+        if (repeatMode == RepeatMode::One) return fromIndex;
+        if (static_cast<int>(order.size()) != count) return -1;
+        int pos = -1;
+        for (int i = 0; i < count; ++i) {
+            if (order[i] == fromIndex) {
+                pos = i;
+                break;
+            }
+        }
+        if (pos < 0) return -1;
+        int nextPos = pos + 1;
+        if (nextPos >= count) {
+            if (!wrap) return -1;
+            nextPos = 0;
+        }
+        return order[nextPos];
+    }
+
+    void clearPreloadLocked()
+    {
+        nextDecoder.reset();
+        nextIndex = -1;
+        nextLength = 0;
+    }
+
+    // Opens the successor of the current queue entry so the device thread can
+    // chain into it without a gap. Runs on the main thread only.
+    void preloadNext()
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            clearPreloadLocked();
+        }
+        const int count = static_cast<int>(queue.size());
+        if (count == 0 || queueIndex < 0 || queueIndex >= count) return;
+        if (shuffle && static_cast<int>(order.size()) != count) rebuildOrder();
+        const int candidate = successorIndex(queueIndex, repeatMode == RepeatMode::All);
+        if (candidate < 0 || candidate >= count) return;
+
+        std::unique_ptr<Decoder> dec;
+        std::string error;
+        try {
+            dec = openAudioDecoder(queue[candidate].path, &error);
+        } catch (...) {
+            dec = nullptr;
+        }
+        if (!dec) return;
+        std::uint64_t length = dec->lengthFrames();
+        if (length == 0 && queue[candidate].durationMs > 0)
+            length = static_cast<std::uint64_t>(queue[candidate].durationMs) * 48ull;
+        const float gain =
+            replayGainEnabled.load() ? replayGainLinear(queue[candidate].replayGainDb) : 1.0f;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            nextDecoder = std::move(dec);
+            nextIndex = candidate;
+            nextLength = length;
+            nextReplayGainGain = gain;
+        }
+    }
+
+    void resetPreloadForQueueChange()
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            clearPreloadLocked();
+        }
+        if (state == PlaybackState::Playing && decoder) preloadNext();
+    }
+
+    // ---- output devices --------------------------------------------------
+
+    bool findDeviceId(const std::string& name, ma_device_id* out)
+    {
+        if (!contextReady) return false;
+        ma_device_info* playback = nullptr;
+        ma_uint32 playbackCount = 0;
+        if (ma_context_get_devices(&context, &playback, &playbackCount, nullptr, nullptr) != MA_SUCCESS)
+            return false;
+        for (ma_uint32 i = 0; i < playbackCount; ++i) {
+            if (name == playback[i].name) {
+                *out = playback[i].id;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool startDevice(const ma_device_id* deviceId, std::string* error)
+    {
+        ma_device_config config = ma_device_config_init(ma_device_type_playback);
+        config.playback.format = ma_format_f32;
+        config.playback.channels = 2;
+        config.sampleRate = kOutputRate;
+        config.playback.pDeviceID = deviceId;
+        config.dataCallback = &Impl::audioCallback;
+        config.pUserData = this;
+        const ma_result result = ma_device_init(&context, &config, &device);
+        if (result != MA_SUCCESS) {
+            if (error) *error = std::string("ma_device_init: ") + ma_result_description(result);
+            return false;
+        }
+        deviceReady = true;
+        const ma_result startResult = ma_device_start(&device);
+        if (startResult != MA_SUCCESS) {
+            ma_device_uninit(&device);
+            deviceReady = false;
+            if (error) *error = std::string("ma_device_start: ") + ma_result_description(startResult);
+            return false;
+        }
+        char actual[MA_MAX_DEVICE_NAME_LENGTH + 1] = {};
+        if (ma_device_get_name(&device, ma_device_type_playback, actual, sizeof(actual), nullptr)
+            == MA_SUCCESS)
+            outputDevice = actual;
+        return true;
+    }
+
+    bool applyOutputDevice(const std::string& name, std::string* error)
+    {
+        if (!deviceReady) {
+            if (error) *error = "audio device not initialised";
+            return false;
+        }
+        ma_device_id id{};
+        const ma_device_id* target = nullptr;
+        if (!name.empty()) {
+            if (!findDeviceId(name, &id)) {
+                if (error) *error = "unknown output device: " + name;
+                return false;
+            }
+            target = &id;
+        }
+        ma_device fresh{};
+        ma_device_config config = ma_device_config_init(ma_device_type_playback);
+        config.playback.format = ma_format_f32;
+        config.playback.channels = 2;
+        config.sampleRate = kOutputRate;
+        config.playback.pDeviceID = target;
+        config.dataCallback = &Impl::audioCallback;
+        config.pUserData = this;
+        if (ma_device_init(&context, &config, &fresh) != MA_SUCCESS) {
+            if (error)
+                *error = "could not open output device: " + (name.empty() ? std::string("system default") : name);
+            return false;
+        }
+        ma_device_uninit(&device);  // joins the old device thread
+        device = fresh;
+        const ma_result startResult = ma_device_start(&device);
+        if (startResult != MA_SUCCESS) {
+            ma_device_uninit(&device);
+            deviceReady = false;
+            std::string ignored;
+            if (contextReady) startDevice(nullptr, &ignored);
+            if (error) *error = std::string("ma_device_start: ") + ma_result_description(startResult);
+            return false;
+        }
+        char actual[MA_MAX_DEVICE_NAME_LENGTH + 1] = {};
+        if (ma_device_get_name(&device, ma_device_type_playback, actual, sizeof(actual), nullptr)
+            == MA_SUCCESS)
+            outputDevice = actual;
+        else
+            outputDevice = name;
+        ++outputRevision;
+        return true;
+    }
+
     // ---- queue order / shuffle ------------------------------------------
 
     void syncOrderPos()
@@ -278,23 +581,29 @@ struct Player::Impl {
             error = "decoder failure";
         }
         if (!next) {
-            std::fprintf(stderr, "nyx-core: cannot play %s (%s)\n", track.path.c_str(),
-                         error.empty() ? "unsupported or corrupt audio" : error.c_str());
+            const std::string reason = error.empty() ? "unsupported or corrupt audio" : error;
+            std::fprintf(stderr, "nyx-core: cannot play %s (%s)\n", track.path.c_str(), reason.c_str());
+            pushNotice(true, "cannot play " + track.title + ": " + reason);
             return false;
         }
 
         std::uint64_t length = next->lengthFrames();
         if (length == 0 && track.durationMs > 0)
             length = static_cast<std::uint64_t>(track.durationMs) * 48ull;  // ms -> 48 kHz frames
+        const float trackGain =
+            replayGainEnabled.load() ? replayGainLinear(track.replayGainDb) : 1.0f;
         {
             std::lock_guard<std::mutex> lock(mutex);
             decoder = std::move(next);
+            clearPreloadLocked();
             for (auto& channel : filterStates)
                 for (auto& st : channel) st = BiquadState{};
             durationFrames.store(length);
+            replayGainGain.store(trackGain);
         }
         positionFrames.store(0);
         finished.store(false);
+        chainedTo.store(-1);
         queueIndex = index;
         state = autoplay ? PlaybackState::Playing : PlaybackState::Paused;
         playing.store(autoplay);
@@ -303,6 +612,7 @@ struct Player::Impl {
             fftFill = 0;
         }
         syncOrderPos();
+        preloadNext();
         ++queueRevision;
         return true;
     }
@@ -314,7 +624,9 @@ struct Player::Impl {
             playing.store(false);
             finished.store(false);
             decoder.reset();
+            clearPreloadLocked();
         }
+        chainedTo.store(-1);
         positionFrames.store(0);
         state = PlaybackState::Stopped;
         ++queueRevision;
@@ -495,59 +807,93 @@ struct Player::Impl {
         } catch (...) {
             got = 0;
         }
-        if (got == 0) {
-            im->finished.store(true, std::memory_order_release);
-            return;
-        }
 
-        const float master = im->muted.load(std::memory_order_relaxed)
-                                 ? 0.0f
-                                 : im->volume.load(std::memory_order_relaxed);
-        const bool eqOn = im->eqEnabled.load(std::memory_order_relaxed);
-        const float preamp = eqOn ? im->eqPreampGain.load(std::memory_order_relaxed) : 1.0f;
-        const float balance = im->eqBalance.load(std::memory_order_relaxed);
-        float leftGain = 1.0f;
-        float rightGain = 1.0f;
-        if (balance > 0.0f) leftGain = 1.0f - balance;
-        else if (balance < 0.0f) rightGain = 1.0f + balance;
-        leftGain *= master;
-        rightGain *= master;
+        // Applies master gain, ReplayGain, EQ, preamp, balance and the clamp
+        // to a slice of the output buffer.
+        auto processGains = [&](std::uint64_t start, std::uint64_t count) {
+            if (count == 0) return;
+            const float master = im->muted.load(std::memory_order_relaxed)
+                                     ? 0.0f
+                                     : im->volume.load(std::memory_order_relaxed);
+            const float rg = im->replayGainGain.load(std::memory_order_relaxed);
+            const bool eqOn = im->eqEnabled.load(std::memory_order_relaxed);
+            const float preamp = eqOn ? im->eqPreampGain.load(std::memory_order_relaxed) : 1.0f;
+            const float balance = im->eqBalance.load(std::memory_order_relaxed);
+            float leftGain = 1.0f;
+            float rightGain = 1.0f;
+            if (balance > 0.0f) leftGain = 1.0f - balance;
+            else if (balance < 0.0f) rightGain = 1.0f + balance;
+            leftGain *= master * rg;
+            rightGain *= master * rg;
 
-        BiquadCoeffs* coeffs = im->coeffs.data();
-        BiquadState* leftStates = im->filterStates[0].data();
-        BiquadState* rightStates = im->filterStates[1].data();
-
-        for (std::uint64_t i = 0; i < got; ++i) {
-            float* f = out + i * 2;
-            float l = f[0];
-            float r = f[1];
-            if (eqOn) {
-                for (int b = 0; b < kEqBandCount; ++b) {
-                    const BiquadCoeffs& c = coeffs[b];
-                    BiquadState& sl = leftStates[b];
-                    float y = c.b0 * l + sl.z1;
-                    sl.z1 = c.b1 * l - c.a1 * y + sl.z2;
-                    sl.z2 = c.b2 * l - c.a2 * y;
-                    l = y;
-                    BiquadState& sr = rightStates[b];
-                    y = c.b0 * r + sr.z1;
-                    sr.z1 = c.b1 * r - c.a1 * y + sr.z2;
-                    sr.z2 = c.b2 * r - c.a2 * y;
-                    r = y;
+            BiquadCoeffs* coeffs = im->coeffs.data();
+            BiquadState* leftStates = im->filterStates[0].data();
+            BiquadState* rightStates = im->filterStates[1].data();
+            for (std::uint64_t i = start; i < start + count; ++i) {
+                float* f = out + i * 2;
+                float l = f[0];
+                float r = f[1];
+                if (eqOn) {
+                    for (int b = 0; b < kEqBandCount; ++b) {
+                        const BiquadCoeffs& c = coeffs[b];
+                        BiquadState& sl = leftStates[b];
+                        float y = c.b0 * l + sl.z1;
+                        sl.z1 = c.b1 * l - c.a1 * y + sl.z2;
+                        sl.z2 = c.b2 * l - c.a2 * y;
+                        l = y;
+                        BiquadState& sr = rightStates[b];
+                        y = c.b0 * r + sr.z1;
+                        sr.z1 = c.b1 * r - c.a1 * y + sr.z2;
+                        sr.z2 = c.b2 * r - c.a2 * y;
+                        r = y;
+                    }
+                    l *= preamp;
+                    r *= preamp;
                 }
-                l *= preamp;
-                r *= preamp;
+                // Master gain / balance / soft clamp.
+                l = std::clamp(l * leftGain, -1.0f, 1.0f);
+                r = std::clamp(r * rightGain, -1.0f, 1.0f);
+                f[0] = l;
+                f[1] = r;
             }
-            // Master gain / balance / soft clamp.
-            l = std::clamp(l * leftGain, -1.0f, 1.0f);
-            r = std::clamp(r * rightGain, -1.0f, 1.0f);
-            f[0] = l;
-            f[1] = r;
-        }
+        };
 
-        im->positionFrames.fetch_add(got, std::memory_order_relaxed);
-        if (got < frames) im->finished.store(true, std::memory_order_release);
-        im->analyze(out, got);
+        processGains(0, got);
+        std::uint64_t produced = got;
+
+        if (got < frames) {
+            // The current stream ran dry. Chain into the preloaded successor,
+            // if any, so consecutive tracks play without a gap.
+            if (im->nextDecoder) {
+                im->decoder = std::move(im->nextDecoder);
+                im->nextDecoder.reset();
+                const int chainedIndex = im->nextIndex;
+                const std::uint64_t chainedLength = im->nextLength;
+                im->nextIndex = -1;
+                im->nextLength = 0;
+                for (auto& channel : im->filterStates)
+                    for (auto& st : channel) st = BiquadState{};
+                im->durationFrames.store(chainedLength, std::memory_order_relaxed);
+                im->replayGainGain.store(im->nextReplayGainGain, std::memory_order_relaxed);
+                std::uint64_t extra = 0;
+                try {
+                    extra = im->decoder->read(out + got * 2, frames - got);
+                } catch (...) {
+                    extra = 0;
+                }
+                processGains(got, extra);
+                produced = got + extra;
+                im->positionFrames.store(extra, std::memory_order_relaxed);
+                im->chainedTo.store(chainedIndex, std::memory_order_release);
+                if (extra < frames - got) im->finished.store(true, std::memory_order_release);
+            } else {
+                im->positionFrames.fetch_add(got, std::memory_order_relaxed);
+                im->finished.store(true, std::memory_order_release);
+            }
+        } else {
+            im->positionFrames.fetch_add(got, std::memory_order_relaxed);
+        }
+        im->analyze(out, produced);
     }
 };
 
@@ -557,28 +903,28 @@ Player::~Player() { shutdown(); }
 
 bool Player::init(std::string* error)
 {
-    if (impl_->deviceReady) return true;
-    ma_device_config config = ma_device_config_init(ma_device_type_playback);
-    config.playback.format = ma_format_f32;
-    config.playback.channels = 2;
-    config.sampleRate = kOutputRate;
-    config.dataCallback = &Impl::audioCallback;
-    config.pUserData = impl_.get();
-
-    const ma_result result = ma_device_init(nullptr, &config, &impl_->device);
-    if (result != MA_SUCCESS) {
-        if (error) *error = std::string("ma_device_init: ") + ma_result_description(result);
-        return false;
+    auto& im = *impl_;
+    if (im.deviceReady) return true;
+    if (!im.contextReady) {
+        // Headless mode for CI and machines without an audio endpoint: the
+        // miniaudio null backend clocks the data callback like a real device.
+        const char* nullBackend = std::getenv("NYX_AUDIO_NULL");
+        const bool useNull = nullBackend != nullptr && *nullBackend != '\0'
+            && std::string(nullBackend) != "0";
+        ma_result contextResult = MA_SUCCESS;
+        if (useNull) {
+            ma_backend backends[] = {ma_backend_null};
+            contextResult = ma_context_init(backends, 1, nullptr, &im.context);
+        } else {
+            contextResult = ma_context_init(nullptr, 0, nullptr, &im.context);
+        }
+        if (contextResult != MA_SUCCESS) {
+            if (error) *error = std::string("ma_context_init: ") + ma_result_description(contextResult);
+            return false;
+        }
+        im.contextReady = true;
     }
-    impl_->deviceReady = true;
-    const ma_result startResult = ma_device_start(&impl_->device);
-    if (startResult != MA_SUCCESS) {
-        ma_device_uninit(&impl_->device);
-        impl_->deviceReady = false;
-        if (error) *error = std::string("ma_device_start: ") + ma_result_description(startResult);
-        return false;
-    }
-    return true;
+    return im.startDevice(nullptr, error);
 }
 
 void Player::shutdown()
@@ -588,10 +934,15 @@ void Player::shutdown()
         std::lock_guard<std::mutex> lock(impl_->mutex);
         impl_->playing.store(false);
         impl_->decoder.reset();
+        impl_->clearPreloadLocked();
     }
     if (impl_->deviceReady) {
         ma_device_uninit(&impl_->device);
         impl_->deviceReady = false;
+    }
+    if (impl_->contextReady) {
+        ma_context_uninit(&impl_->context);
+        impl_->contextReady = false;
     }
     impl_->state = PlaybackState::Stopped;
 }
@@ -618,26 +969,8 @@ void Player::scanFolder(const std::string& folder)
 
     im.library.clear();
     im.library.reserve(files.size());
-    for (const fs::path& file : files) {
-        Track track;
-        track.id = im.library.size() + 1;
-        track.path = toUtf8(file);
-        track.title = toUtf8(file.stem());
-
-        const std::wstring widePath = file.wstring();
-        TagLib::FileRef ref(TagLib::FileName(widePath.c_str()));
-        if (!ref.isNull()) {
-            if (TagLib::Tag* tag = ref.tag()) {
-                if (!tag->title().isEmpty()) track.title = tagString(tag->title());
-                track.artist = tagString(tag->artist());
-                track.album = tagString(tag->album());
-            }
-            if (const TagLib::AudioProperties* props = ref.audioProperties()) {
-                track.durationMs = props->lengthInMilliseconds();
-            }
-        }
-        im.library.push_back(std::move(track));
-    }
+    for (const fs::path& file : files)
+        im.library.push_back(makeTrackFromFile(im.library.size() + 1, file));
     ++im.libraryRevision;
 
     // Reseed the queue from the new library, keeping the active track selected.
@@ -653,6 +986,10 @@ void Player::scanFolder(const std::string& folder)
     }
     if (im.state == PlaybackState::Stopped) {
         im.queueIndex = -1;
+        {
+            std::lock_guard<std::mutex> lock(im.mutex);
+            im.clearPreloadLocked();
+        }
     } else if (newIndex >= 0) {
         im.queueIndex = newIndex;
     } else {
@@ -661,6 +998,7 @@ void Player::scanFolder(const std::string& folder)
         im.queueIndex = -1;
     }
     im.rebuildOrder();
+    if (im.state == PlaybackState::Playing && im.decoder) im.preloadNext();
     ++im.queueRevision;
 }
 
@@ -861,8 +1199,431 @@ bool Player::removeFromQueue(int index)
         im.rebuildOrder();
     else
         im.syncOrderPos();
+    if (!(wasCurrent && active)) im.resetPreloadForQueueChange();
     ++im.queueRevision;
     return true;
+}
+
+void Player::toggleReplayGain()
+{
+    auto& im = *impl_;
+    im.replayGainEnabled.store(!im.replayGainEnabled.load());
+    im.refreshReplayGain();
+}
+
+void Player::setReplayGain(bool enabled)
+{
+    auto& im = *impl_;
+    im.replayGainEnabled.store(enabled);
+    im.refreshReplayGain();
+}
+
+bool Player::replayGainEnabled() const { return impl_->replayGainEnabled.load(); }
+
+// ---- queue editing / open-with --------------------------------------------
+
+bool Player::enqueue(std::uint64_t trackId)
+{
+    auto& im = *impl_;
+    const Track* source = nullptr;
+    for (const Track& t : im.library) {
+        if (t.id == trackId) {
+            source = &t;
+            break;
+        }
+    }
+    if (!source) {
+        for (const Track& t : im.queue) {
+            if (t.id == trackId) {
+                source = &t;
+                break;
+            }
+        }
+    }
+    if (!source) {
+        im.pushNotice(true, "unknown track id");
+        return false;
+    }
+    const Track track = *source;
+    im.queue.push_back(track);
+    if (im.shuffle && static_cast<int>(im.order.size()) == static_cast<int>(im.queue.size()) - 1)
+        im.order.push_back(static_cast<int>(im.queue.size()) - 1);
+    else
+        im.rebuildOrder();
+    ++im.queueRevision;
+    im.resetPreloadForQueueChange();
+    return true;
+}
+
+bool Player::reorderQueue(int from, int to)
+{
+    auto& im = *impl_;
+    const int count = static_cast<int>(im.queue.size());
+    if (from < 0 || from >= count) {
+        im.pushNotice(true, "queue.reorder: row out of range");
+        return false;
+    }
+    to = std::clamp(to, 0, count - 1);
+    if (from == to) return true;
+    const int current = im.queueIndex;
+    Track moved = std::move(im.queue[from]);
+    im.queue.erase(im.queue.begin() + from);
+    im.queue.insert(im.queue.begin() + to, std::move(moved));
+    if (current == from) {
+        im.queueIndex = to;
+    } else if (from < current && to >= current) {
+        --im.queueIndex;
+    } else if (from > current && to <= current) {
+        ++im.queueIndex;
+    }
+    // Keep an existing shuffle order stable while remapping the moved row.
+    if (static_cast<int>(im.order.size()) == count) {
+        auto mapIndex = [&](int v) {
+            if (v == from) return to;
+            if (from < to) {
+                if (v > from && v <= to) return v - 1;
+            } else {
+                if (v >= to && v < from) return v + 1;
+            }
+            return v;
+        };
+        for (int& v : im.order) v = mapIndex(v);
+        im.syncOrderPos();
+    } else {
+        im.rebuildOrder();
+    }
+    ++im.queueRevision;
+    im.resetPreloadForQueueChange();
+    return true;
+}
+
+bool Player::playFile(const std::string& path)
+{
+    auto& im = *impl_;
+    std::error_code ec;
+    fs::path file = pathFromUtf8(path);
+    const fs::path absolute = fs::absolute(file, ec);
+    if (!ec) file = absolute;
+    ec.clear();
+    if (!fs::exists(file, ec) || !fs::is_regular_file(file, ec)) {
+        im.pushNotice(true, "file not found: " + path);
+        return false;
+    }
+    Track track = makeTrackFromFile(im.adhocCounter.fetch_add(1), file);
+    for (const Track& t : im.library) {
+        if (t.path == track.path) {
+            track.id = t.id;
+            break;
+        }
+    }
+    im.queue.clear();
+    im.queue.push_back(std::move(track));
+    im.queueIndex = -1;
+    im.rebuildOrder();
+    ++im.queueRevision;
+    if (!im.openIndex(0, true)) {
+        im.stopInternal();
+        return false;
+    }
+    return true;
+}
+
+bool Player::enqueuePath(const std::string& path)
+{
+    auto& im = *impl_;
+    std::error_code ec;
+    fs::path file = pathFromUtf8(path);
+    const fs::path absolute = fs::absolute(file, ec);
+    if (!ec) file = absolute;
+    ec.clear();
+    if (!fs::exists(file, ec) || !fs::is_regular_file(file, ec)) {
+        im.pushNotice(true, "file not found: " + path);
+        return false;
+    }
+    const std::string canonical = toUtf8(file);
+    for (const Track& t : im.library)
+        if (t.path == canonical) return enqueue(t.id);
+    for (const Track& t : im.queue)
+        if (t.path == canonical) return enqueue(t.id);
+    const Track track = makeTrackFromFile(im.adhocCounter.fetch_add(1), file);
+    im.queue.push_back(track);
+    if (im.shuffle && static_cast<int>(im.order.size()) == static_cast<int>(im.queue.size()) - 1)
+        im.order.push_back(static_cast<int>(im.queue.size()) - 1);
+    else
+        im.rebuildOrder();
+    ++im.queueRevision;
+    im.resetPreloadForQueueChange();
+    return true;
+}
+
+// ---- playlists -------------------------------------------------------------
+
+bool Player::createPlaylist(const std::string& name)
+{
+    auto& im = *impl_;
+    std::string clean = name;
+    const auto first = clean.find_first_not_of(" \t");
+    const auto last = clean.find_last_not_of(" \t");
+    clean = first == std::string::npos ? std::string() : clean.substr(first, last - first + 1);
+    if (clean.empty()) clean = "Playlist " + std::to_string(im.playlists.size() + 1);
+    Playlist playlist;
+    playlist.name = clean;
+    im.playlists.push_back(std::move(playlist));
+    im.activePlaylist = static_cast<int>(im.playlists.size()) - 1;
+    ++im.playlistRevision;
+    return true;
+}
+
+bool Player::addToPlaylist(std::uint64_t trackId)
+{
+    auto& im = *impl_;
+    if (im.activePlaylist < 0 || im.activePlaylist >= static_cast<int>(im.playlists.size())) {
+        im.pushNotice(true, "no active playlist");
+        return false;
+    }
+    const Track* source = nullptr;
+    for (const Track& t : im.library) {
+        if (t.id == trackId) {
+            source = &t;
+            break;
+        }
+    }
+    if (!source) {
+        for (const Track& t : im.queue) {
+            if (t.id == trackId) {
+                source = &t;
+                break;
+            }
+        }
+    }
+    if (!source) {
+        im.pushNotice(true, "unknown track id");
+        return false;
+    }
+    im.playlists[static_cast<std::size_t>(im.activePlaylist)].trackIds.push_back(trackId);
+    ++im.playlistRevision;
+    return true;
+}
+
+bool Player::removeFromPlaylist(int row)
+{
+    auto& im = *impl_;
+    if (im.activePlaylist < 0 || im.activePlaylist >= static_cast<int>(im.playlists.size())) {
+        im.pushNotice(true, "no active playlist");
+        return false;
+    }
+    auto& ids = im.playlists[static_cast<std::size_t>(im.activePlaylist)].trackIds;
+    if (row < 0 || row >= static_cast<int>(ids.size())) {
+        im.pushNotice(true, "playlist.remove: row out of range");
+        return false;
+    }
+    ids.erase(ids.begin() + row);
+    ++im.playlistRevision;
+    return true;
+}
+
+bool Player::reorderPlaylist(int from, int to)
+{
+    auto& im = *impl_;
+    if (im.activePlaylist < 0 || im.activePlaylist >= static_cast<int>(im.playlists.size())) {
+        im.pushNotice(true, "no active playlist");
+        return false;
+    }
+    auto& ids = im.playlists[static_cast<std::size_t>(im.activePlaylist)].trackIds;
+    const int count = static_cast<int>(ids.size());
+    if (from < 0 || from >= count) {
+        im.pushNotice(true, "playlist.reorder: row out of range");
+        return false;
+    }
+    to = std::clamp(to, 0, count - 1);
+    if (from == to) return true;
+    const std::uint64_t moved = ids[static_cast<std::size_t>(from)];
+    ids.erase(ids.begin() + from);
+    ids.insert(ids.begin() + to, moved);
+    ++im.playlistRevision;
+    return true;
+}
+
+bool Player::activatePlaylist(int index)
+{
+    auto& im = *impl_;
+    if (index < 0 || index >= static_cast<int>(im.playlists.size())) {
+        im.pushNotice(true, "playlist.activate: unknown playlist");
+        return false;
+    }
+    im.activePlaylist = index;
+    ++im.playlistRevision;
+    return true;
+}
+
+bool Player::playPlaylist(int row)
+{
+    auto& im = *impl_;
+    if (im.activePlaylist < 0 || im.activePlaylist >= static_cast<int>(im.playlists.size())) {
+        im.pushNotice(true, "no active playlist");
+        return false;
+    }
+    const auto& ids = im.playlists[static_cast<std::size_t>(im.activePlaylist)].trackIds;
+    if (ids.empty()) {
+        im.pushNotice(true, "playlist is empty");
+        return false;
+    }
+    if (row < 0 || row >= static_cast<int>(ids.size())) {
+        im.pushNotice(true, "playlist.play: row out of range");
+        return false;
+    }
+    std::vector<Track> tracks;
+    tracks.reserve(ids.size());
+    for (const std::uint64_t id : ids) {
+        const Track* found = nullptr;
+        for (const Track& t : im.library) {
+            if (t.id == id) {
+                found = &t;
+                break;
+            }
+        }
+        if (!found) {
+            for (const Track& t : im.queue) {
+                if (t.id == id) {
+                    found = &t;
+                    break;
+                }
+            }
+        }
+        if (found) tracks.push_back(*found);
+    }
+    if (tracks.empty()) {
+        im.pushNotice(true, "playlist tracks are no longer in the library");
+        return false;
+    }
+    const int start = std::min(row, static_cast<int>(tracks.size()) - 1);
+    im.queue = std::move(tracks);
+    im.queueIndex = -1;
+    im.rebuildOrder();
+    ++im.queueRevision;
+    if (!im.openIndex(start, true)) {
+        im.stopInternal();
+        return false;
+    }
+    return true;
+}
+
+bool Player::deletePlaylist(int index)
+{
+    auto& im = *impl_;
+    if (index < 0 || index >= static_cast<int>(im.playlists.size())) {
+        im.pushNotice(true, "playlist.delete: unknown playlist");
+        return false;
+    }
+    im.playlists.erase(im.playlists.begin() + index);
+    if (im.activePlaylist == index) im.activePlaylist = std::min(index - 1, static_cast<int>(im.playlists.size()) - 1);
+    else if (im.activePlaylist > index) --im.activePlaylist;
+    if (im.activePlaylist >= static_cast<int>(im.playlists.size())) im.activePlaylist = static_cast<int>(im.playlists.size()) - 1;
+    ++im.playlistRevision;
+    return true;
+}
+
+const std::vector<Playlist>& Player::playlists() const { return impl_->playlists; }
+int Player::activePlaylist() const { return impl_->activePlaylist; }
+std::uint64_t Player::playlistRevision() const { return impl_->playlistRevision; }
+
+// ---- output devices / notices ---------------------------------------------
+
+std::vector<std::string> Player::outputDevices() const
+{
+    std::vector<std::string> names;
+    if (!impl_->contextReady) return names;
+    ma_device_info* playback = nullptr;
+    ma_uint32 playbackCount = 0;
+    if (ma_context_get_devices(&impl_->context, &playback, &playbackCount, nullptr, nullptr) != MA_SUCCESS)
+        return names;
+    for (ma_uint32 i = 0; i < playbackCount; ++i) names.push_back(playback[i].name);
+    return names;
+}
+
+const std::string& Player::outputDevice() const { return impl_->outputDevice; }
+
+bool Player::selectOutputDevice(const std::string& name, std::string* error)
+{
+    return impl_->applyOutputDevice(name, error);
+}
+
+std::uint64_t Player::outputRevision() const { return impl_->outputRevision; }
+
+void Player::pushNotice(bool error, const std::string& message)
+{
+    impl_->pushNotice(error, message);
+}
+
+bool Player::popNotice(Notice* out)
+{
+    return impl_->popNotice(out);
+}
+
+void Player::applySettings(const CoreSettings& settings)
+{
+    auto& im = *impl_;
+    im.volume.store(std::clamp(static_cast<float>(settings.volume), 0.0f, 1.0f));
+    im.muted.store(settings.muted);
+    if (settings.repeat == "all") im.repeatMode = RepeatMode::All;
+    else if (settings.repeat == "one") im.repeatMode = RepeatMode::One;
+    else im.repeatMode = RepeatMode::Off;
+    im.shuffle = settings.shuffle;
+    im.replayGainEnabled.store(settings.replayGain);
+    im.eqEnabled.store(settings.eqEnabled);
+    {
+        std::lock_guard<std::mutex> lock(im.mutex);
+        im.eqBands = settings.eqBands;
+        for (int b = 0; b < kEqBandCount; ++b) im.updateBandCoeffs(b);
+    }
+    im.eqPreset = im.matchingPreset();
+    im.setPreampDb(settings.eqPreamp);
+    im.eqBalance.store(std::clamp(settings.eqBalance, -1.0f, 1.0f));
+
+    if (!settings.outputDevice.empty() && settings.outputDevice != im.outputDevice) {
+        std::string ignored;
+        im.applyOutputDevice(settings.outputDevice, &ignored);
+    }
+
+    // Playlists are resolved by path against the freshly scanned library.
+    im.playlists.clear();
+    for (const StoredPlaylist& stored : settings.playlists) {
+        Playlist playlist;
+        playlist.name = stored.name;
+        for (const std::string& storedPath : stored.paths) {
+            for (const Track& t : im.library) {
+                if (t.path == storedPath) {
+                    playlist.trackIds.push_back(t.id);
+                    break;
+                }
+            }
+        }
+        im.playlists.push_back(std::move(playlist));
+    }
+    im.activePlaylist = settings.activePlaylist;
+    if (im.activePlaylist < -1 || im.activePlaylist >= static_cast<int>(im.playlists.size()))
+        im.activePlaylist = im.playlists.empty() ? -1 : 0;
+
+    // Restore the queue contents and order by path; fall back to the library.
+    std::vector<Track> restored;
+    for (const std::string& storedPath : settings.queuePaths) {
+        for (const Track& t : im.library) {
+            if (t.path == storedPath) {
+                restored.push_back(t);
+                break;
+            }
+        }
+    }
+    if (!restored.empty()) im.queue = std::move(restored);
+    else im.queue = im.library;
+    im.queueIndex = -1;
+    if (settings.queueIndex >= 0 && settings.queueIndex < static_cast<int>(im.queue.size()))
+        im.queueIndex = settings.queueIndex;
+    im.rebuildOrder();
+    im.refreshReplayGain();
+    ++im.queueRevision;
+    ++im.playlistRevision;
+    ++im.outputRevision;
 }
 
 void Player::cycleSleep()
@@ -984,15 +1745,28 @@ bool Player::tick()
         if (im.state == PlaybackState::Playing) pause();
     }
 
-    if (im.state == PlaybackState::Playing && im.finished.exchange(false)) {
-        if (im.queue.empty()) {
-            im.stopInternal();
-        } else if (im.repeatMode == RepeatMode::One) {
-            seekTo(0);
-        } else {
-            im.advanceAuto();
+    if (im.state == PlaybackState::Playing) {
+        // The device thread may have chained into the preloaded successor at
+        // the exact end of the previous stream (gapless).
+        const int chained = im.chainedTo.exchange(-1);
+        const bool ended = im.finished.exchange(false);
+        if (chained >= 0 && chained < static_cast<int>(im.queue.size())) {
+            im.queueIndex = chained;
+            im.syncOrderPos();
+            ++im.queueRevision;
+            changed = true;
+            im.preloadNext();
         }
-        changed = true;
+        if (ended) {
+            if (im.queue.empty()) {
+                im.stopInternal();
+            } else if (im.repeatMode == RepeatMode::One) {
+                seekTo(0);
+            } else {
+                im.advanceAuto();
+            }
+            changed = true;
+        }
     }
 
     if (im.state != PlaybackState::Playing) im.decayAnalysis();

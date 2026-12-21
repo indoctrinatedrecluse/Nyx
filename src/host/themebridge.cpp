@@ -30,6 +30,7 @@ void ThemeBridge::setWindow(QQuickWindow* window)
         connect(window, &QWindow::widthChanged, this, [this](int) { emit windowChanged(); });
         connect(window, &QWindow::heightChanged, this, [this](int) { emit windowChanged(); });
         connect(window, &QWindow::activeChanged, this, &ThemeBridge::windowChanged);
+        connect(window, &QQuickWindow::opacityChanged, this, &ThemeBridge::windowChanged);
     }
     emit windowChanged();
 }
@@ -49,6 +50,11 @@ bool ThemeBridge::windowFocused() const
     return window_ && window_->isActive();
 }
 
+double ThemeBridge::windowOpacity() const
+{
+    return window_ ? window_->opacity() : 1.0;
+}
+
 void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
 {
     if (command == QLatin1String("transport.play")) {
@@ -63,6 +69,8 @@ void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
         if (player_) player_->next();
     } else if (command == QLatin1String("transport.previous")) {
         if (player_) player_->previous();
+    } else if (command == QLatin1String("transport.toggleReplayGain")) {
+        if (player_) player_->toggleReplayGain();
     } else if (command == QLatin1String("queue.jump")) {
         if (player_) player_->playIndex(args.value(QStringLiteral("index")).toInt());
     } else if (command == QLatin1String("queue.cycleRepeat")) {
@@ -71,6 +79,12 @@ void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
         if (player_) player_->toggleShuffle();
     } else if (command == QLatin1String("queue.dequeue")) {
         if (player_) player_->dequeue(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("queue.enqueue")) {
+        if (player_) player_->enqueue(args.value(QStringLiteral("trackId")).toLongLong());
+    } else if (command == QLatin1String("queue.reorder")) {
+        if (player_)
+            player_->reorderQueue(args.value(QStringLiteral("from")).toInt(),
+                                  args.value(QStringLiteral("to")).toInt());
     } else if (command == QLatin1String("transport.cycleSleep")) {
         if (player_) player_->cycleSleep();
     } else if (command == QLatin1String("equalizer.toggle")) {
@@ -99,6 +113,28 @@ void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
         if (player_) player_->seekBy(static_cast<qint64>(args.value(QStringLiteral("deltaMs")).toDouble()));
     } else if (command == QLatin1String("library.refresh")) {
         if (player_) player_->rescan();
+    } else if (command == QLatin1String("library.search")) {
+        if (player_) player_->searchLibrary(args.value(QStringLiteral("query")).toString());
+    } else if (command == QLatin1String("library.select")) {
+        if (player_) player_->selectLibrary(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("playlists.create")) {
+        if (player_) player_->createPlaylist(args.value(QStringLiteral("name")).toString());
+    } else if (command == QLatin1String("playlists.add")) {
+        if (player_) player_->addToPlaylist(args.value(QStringLiteral("trackId")).toLongLong());
+    } else if (command == QLatin1String("playlists.remove")) {
+        if (player_) player_->removeFromPlaylist(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("playlists.reorder")) {
+        if (player_)
+            player_->reorderPlaylist(args.value(QStringLiteral("from")).toInt(),
+                                     args.value(QStringLiteral("to")).toInt());
+    } else if (command == QLatin1String("playlists.activate")) {
+        if (player_) player_->activatePlaylist(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("playlists.play")) {
+        if (player_) player_->playPlaylist(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("playlists.delete")) {
+        if (player_) player_->deletePlaylist(args.value(QStringLiteral("index")).toInt());
+    } else if (command == QLatin1String("audio.select")) {
+        if (player_) player_->selectAudioDevice(args.value(QStringLiteral("name")).toString());
     } else if (command == QLatin1String("window.close")) {
         if (window_) window_->close();
     } else if (command == QLatin1String("window.minimize")) {
@@ -114,6 +150,16 @@ void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
         if (window_ && !window_->startSystemMove()) {
             // Nothing to do if the platform declines the move.
         }
+    } else if (command == QLatin1String("window.resize")) {
+        if (!window_) return;
+        const int width = qBound(200, args.value(QStringLiteral("width")).toInt(), 8192);
+        const int height = qBound(150, args.value(QStringLiteral("height")).toInt(), 8192);
+        window_->resize(width, height);
+        emit windowChanged();
+    } else if (command == QLatin1String("window.setOpacity")) {
+        if (!window_) return;
+        window_->setOpacity(qBound(0.2, args.value(QStringLiteral("value")).toDouble(), 1.0));
+        emit windowChanged();
     } else {
         qWarning("nyx: unknown theme command \"%s\"", qPrintable(command));
     }

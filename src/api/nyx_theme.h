@@ -1,6 +1,15 @@
 #pragma once
 
-// Nyx theme contract, api 1.0 (standard tier).
+// Nyx theme contract, api 1.1 (standard tier).
+//
+// Api 1.1 adds the audio output component, makes the playlists component
+// available, adds library query/selection, window opacity/resize and transport
+// ReplayGain to the catalogue (published as JSON by `nyx-host --catalogue`).
+// Command arguments carry a numeric range or an accepted value list where the
+// catalogue declares one, and the builder rejects literal out-of-range values
+// at load time. The minor bump is additive: a pack declaring "1.0" stays valid
+// on a 1.1 host, while a pack that needs 1.1 features declares "1.1" (or
+// ">=1.1").
 //
 // A theme pack is a directory (or the extracted contents of a .nyx ZIP):
 //
@@ -102,7 +111,7 @@
 namespace nyx::theme_api {
 
 inline constexpr std::uint32_t kApiMajor = 1;
-inline constexpr std::uint32_t kApiMinor = 0;
+inline constexpr std::uint32_t kApiMinor = 1;
 
 inline constexpr const char* kTierStandard = "standard";
 inline constexpr const char* kManifestFile = "manifest.json";

@@ -30,6 +30,10 @@ qrc_*.cpp
 *.jsc
 .qmlls.ini
 
+# Test bytecode
+__pycache__/
+*.pyc
+
 # Editor / IDE
 .vscode/
 .vs/
