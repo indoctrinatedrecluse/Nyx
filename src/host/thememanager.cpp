@@ -1,5 +1,6 @@
 #include "thememanager.h"
 
+#include "nyxarchive.h"
 #include "themebridge.h"
 #include "windowshape.h"
 
@@ -52,6 +53,21 @@ ThemeManager::Entry entryForDir(const QString& rawDir, bool reportMissingManifes
     return entry;
 }
 
+ThemeManager::Entry entryForArchive(const QString& archivePath)
+{
+    ThemeManager::Entry entry;
+    const QFileInfo fi(archivePath);
+    entry.dir = fi.absoluteFilePath();
+    entry.id = fi.completeBaseName();
+    QString extracted;
+    QString err;
+    if (!nyx::archive::extractToCache(fi.absoluteFilePath(), ThemeManager::cacheDir(), &extracted, &err)) {
+        entry.error = err;
+        return entry;
+    }
+    return entryForDir(extracted, true);
+}
+
 }  // namespace
 
 ThemeManager::ThemeManager(QQmlApplicationEngine* engine, PlayerClient* player, ThemeBridge* bridge,
@@ -91,6 +107,13 @@ QList<ThemeManager::Entry> ThemeManager::scanDirs(const QStringList& searchDirs)
             seen.insert(abs);
             entries.append(entryForDir(abs, true));
         }
+        const QFileInfoList archives = dir.entryInfoList(QStringList{QStringLiteral("*.nyx")}, QDir::Files, QDir::Name);
+        for (const QFileInfo& arch : archives) {
+            const QString abs = arch.absoluteFilePath();
+            if (seen.contains(abs)) continue;
+            seen.insert(abs);
+            entries.append(entryForArchive(abs));
+        }
     }
     return entries;
 }
@@ -105,6 +128,10 @@ bool ThemeManager::resolveIn(const QStringList& searchDirs, const QString& idOrD
     }
     if (info.isFile() && info.fileName() == QLatin1String("manifest.json")) {
         *out = entryForDir(info.absolutePath(), true);
+        return true;
+    }
+    if (info.isFile() && info.suffix().compare(QLatin1String("nyx"), Qt::CaseInsensitive) == 0) {
+        *out = entryForArchive(info.absoluteFilePath());
         return true;
     }
     const QList<Entry> entries = scanDirs(searchDirs);

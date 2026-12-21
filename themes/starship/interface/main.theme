@@ -3820,6 +3820,132 @@
           }
         }
       ]
+    },
+    {
+      "element": "ship.model3d",
+      "type": "model3d",
+      "x": 655,
+      "y": 168,
+      "w": 230,
+      "h": 130,
+      "src": "assets/starfarer_core.glb",
+      "fov": 36,
+      "distance": 3.3,
+      "modelScale": 1.0,
+      "tiltX": 16,
+      "spinY": -18,
+      "bobAmplitude": 0.05,
+      "bobSpeed": 1.6,
+      "ambient": 1.1,
+      "lightColor": "#ffffff",
+      "autoFit": true,
+      "interactive": true,
+      "smoothMs": 120,
+      "bind": {
+        "spinSpeed": {
+          "component": "analysis",
+          "field": "level",
+          "scale": {
+            "from": [
+              0,
+              1
+            ],
+            "to": [
+              12,
+              85
+            ],
+            "clamp": true
+          }
+        },
+        "rimColor": {
+          "component": "analysis",
+          "field": "beat",
+          "lookup": {
+            "true": "#ffb347",
+            "false": "#63dcff",
+            "default": "#63dcff"
+          }
+        }
+      }
+    },
+    {
+      "element": "parity.rg",
+      "type": "rect",
+      "x": 1126,
+      "y": 728,
+      "w": 72,
+      "h": 24,
+      "radius": 6,
+      "fill": "#0c1c2c",
+      "stroke": "#4fd8ff",
+      "borderWidth": 1.2,
+      "on": {
+        "click": {
+          "command": "transport.toggleReplayGain"
+        }
+      }
+    },
+    {
+      "element": "parity.rg.lbl",
+      "type": "text",
+      "x": 1128,
+      "y": 728,
+      "w": 68,
+      "h": 24,
+      "align": "center",
+      "valign": "center",
+      "size": 8,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "color": "#9beeff",
+      "bind": {
+        "text": {
+          "component": "transport",
+          "field": "replayGain",
+          "lookup": {
+            "true": "RG ON",
+            "false": "RG OFF",
+            "default": "RG ON"
+          }
+        }
+      }
+    },
+    {
+      "element": "parity.opacity.lbl",
+      "type": "text",
+      "x": 900,
+      "y": 720,
+      "w": 210,
+      "h": 13,
+      "text": "OPACITY",
+      "color": "#8cc8e8",
+      "size": 7.5,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "align": "center"
+    },
+    {
+      "element": "parity.opacity",
+      "type": "slider",
+      "x": 900,
+      "y": 734,
+      "w": 210,
+      "h": 16,
+      "min": 0.2,
+      "max": 1.0,
+      "track": "#0d1f30",
+      "fill": "#4fd8ff",
+      "thumb": true,
+      "live": true,
+      "command": {
+        "command": "window.setOpacity"
+      },
+      "bind": {
+        "value": {
+          "component": "window",
+          "field": "opacity"
+        }
+      }
     }
   ]
 }

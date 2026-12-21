@@ -15,6 +15,7 @@ BUNDLED = {
     "nyx.ecosystem": "ecosystem",
     "nyx.holo-bloom": "holo-bloom",
     "nyx.retro-deck": "retro-deck",
+    "nyx.samurai": "samurai",
     "nyx.starship": "starship",
 }
 
@@ -120,8 +121,8 @@ def main():
         parts = line.split()
         if len(parts) >= 3 and parts[0] in BUNDLED:
             found[parts[0]] = parts[1]
-    check("--list-themes exits 0 and lists only the four bundled packs",
-          rc == 0 and "(invalid)" not in out and len(lines) == 4
+    check("--list-themes exits 0 and lists all five bundled packs",
+          rc == 0 and "(invalid)" not in out and len(lines) == 5
           and sorted(found) == sorted(BUNDLED), (rc, lines, err[:160]))
     check("bundled packs all report version 1.2.0",
           all(v == "1.2.0" for v in found.values()), found)

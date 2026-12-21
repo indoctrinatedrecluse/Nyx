@@ -3,6 +3,7 @@
 
 # Build output (CMake presets write under build/)
 build/
+dist/
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake

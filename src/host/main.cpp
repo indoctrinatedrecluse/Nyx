@@ -55,6 +55,7 @@ struct Options {
     bool noWatch = false;
     bool noShell = false;
     bool noSingleInstance = false;
+    bool picker = false;
     bool help = false;
 };
 
@@ -96,6 +97,7 @@ void printUsage(QTextStream& out)
            "  --no-watch           Do not hot-reload when the active pack's files change\n"
            "  --no-shell           Do not bind SMTC media keys or taskbar thumbnail buttons\n"
            "  --no-single-instance Do not hand off to (or listen for) a running host instance\n"
+           "  --picker             Open the visual theme pack picker window\n"
            "  --screenshot <file>  Save the rendered window to a PNG file once and exit\n"
            "  --screenshot-delay <ms>  Wait this long before taking the screenshot (default 1500)\n"
            "  --help               Show this text\n\n"
@@ -169,6 +171,8 @@ bool parseArgs(int argc, char* argv[], Options* opts, QString* error)
             opts->noShell = true;
         } else if (key == QLatin1String("--no-single-instance")) {
             opts->noSingleInstance = true;
+        } else if (key == QLatin1String("--picker")) {
+            opts->picker = true;
         } else if (key == QLatin1String("--screenshot")) {
             if (!takeValue(&opts->screenshot)) {
                 *error = QStringLiteral("--screenshot needs an output PNG path");
@@ -448,6 +452,55 @@ int runGui(int argc, char* argv[])
         if (engine.rootObjects().isEmpty()) return EXIT_FAILURE;
         QQuickWindow* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
         bindWindow(window, true);
+    }
+
+    auto publishThemes = [&]() {
+        QVariantList items;
+        const QList<ThemeManager::Entry> entries = manager.scan();
+        for (const ThemeManager::Entry& entry : entries) {
+            QVariantMap m;
+            m.insert(QStringLiteral("id"), entry.id);
+            m.insert(QStringLiteral("name"), entry.name);
+            m.insert(QStringLiteral("version"), entry.version);
+            m.insert(QStringLiteral("dir"), entry.dir);
+            m.insert(QStringLiteral("valid"), entry.valid);
+            m.insert(QStringLiteral("error"), entry.error);
+            const QString prev = QDir(entry.dir).absoluteFilePath(QStringLiteral("assets/preview.png"));
+            if (QFileInfo::exists(prev)) m.insert(QStringLiteral("previewUrl"), QUrl::fromLocalFile(prev).toString());
+            items.append(m);
+        }
+        bridge.setThemes(items, manager.currentThemeId());
+    };
+    publishThemes();
+
+    QObject::connect(&bridge, &ThemeBridge::refreshThemesRequested, &app, publishThemes);
+    QObject::connect(&bridge, &ThemeBridge::reloadRequested, &app, [&]() {
+        if (manager.reload()) {
+            bridge.setThemeNotice(QString());
+            publishThemes();
+        } else {
+            bridge.setThemeNotice(manager.lastMessage());
+        }
+    });
+    QObject::connect(&bridge, &ThemeBridge::themeRequested, &app, [&](const QString& idOrPath) {
+        if (tryLoad(idOrPath, true)) {
+            bridge.setThemeNotice(QString());
+            manager.setWatching(!opts.noWatch);
+            publishThemes();
+        } else {
+            bridge.setThemeNotice(manager.lastMessage());
+        }
+    });
+
+    if (opts.picker && opts.screenshot.isEmpty()) {
+        engine.setInitialProperties({
+            {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
+        });
+        engine.loadFromModule("Nyx.Host", "ThemePicker");
+        if (!engine.rootObjects().isEmpty()) {
+            if (QQuickWindow* pw = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast()))
+                pw->show();
+        }
     }
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&]() {

@@ -456,6 +456,14 @@ bool findTarget(const QString& type, const QString& target, TargetSpec* spec)
         {"wave", "color", "waveColor", TargetKind::Color},
         {"wave", "speed", "speed", TargetKind::Number},
         {"wave", "amplitude", "amplitude", TargetKind::Number},
+        {"model3d", "spinSpeed", "spinSpeed", TargetKind::Number},
+        {"model3d", "tiltX", "tiltX", TargetKind::Number},
+        {"model3d", "spinY", "spinY", TargetKind::Number},
+        {"model3d", "tiltZ", "tiltZ", TargetKind::Number},
+        {"model3d", "lightColor", "lightColor", TargetKind::Color},
+        {"model3d", "rimColor", "rimColor", TargetKind::Color},
+        {"model3d", "ambient", "ambient", TargetKind::Number},
+        {"model3d", "modelScale", "modelScale", TargetKind::Number},
     };
     for (const Row& row : rows) {
         if (type == QLatin1String(row.type) && target == QLatin1String(row.target)) {
@@ -468,7 +476,7 @@ bool findTarget(const QString& type, const QString& target, TargetSpec* spec)
         || type == QLatin1String("image") || type == QLatin1String("group") || type == QLatin1String("ring")
         || type == QLatin1String("polygon") || type == QLatin1String("glow")
         || type == QLatin1String("particles") || type == QLatin1String("aurora")
-        || type == QLatin1String("wave");
+        || type == QLatin1String("wave") || type == QLatin1String("model3d");
     const bool plain = box || type == QLatin1String("dial") || type == QLatin1String("slider")
         || type == QLatin1String("spectrum") || type == QLatin1String("list");
     if (plain && target == QLatin1String("opacity")) { spec->qmlProp = QStringLiteral("opacity"); spec->kind = TargetKind::Number; return true; }
@@ -525,7 +533,7 @@ bool isKnownType(const QString& type)
         || type == QLatin1String(theme_api::kTypeList) || type == QLatin1String(theme_api::kTypePart)
         || type == QLatin1String(theme_api::kTypePolygon) || type == QLatin1String(theme_api::kTypeGlow)
         || type == QLatin1String(theme_api::kTypeParticles) || type == QLatin1String(theme_api::kTypeAurora)
-        || type == QLatin1String(theme_api::kTypeWave);
+        || type == QLatin1String(theme_api::kTypeWave) || type == QLatin1String(theme_api::kTypeModel3D);
 }
 
 const char* kOriginMap[][2] = {
@@ -1406,6 +1414,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         : type == QLatin1String("particles") ? QStringLiteral("NyxParticles")
         : type == QLatin1String("aurora") ? QStringLiteral("NyxAurora")
         : type == QLatin1String("wave") ? QStringLiteral("NyxWave")
+        : type == QLatin1String("model3d") ? QStringLiteral("NyxModel3D")
         : QStringLiteral("NyxList");
 
     emitLine(sink, indent, qmlType + QStringLiteral(" {"));
@@ -1845,6 +1854,78 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         line(QStringLiteral("wire: ") + (wire ? QStringLiteral("true") : QStringLiteral("false")));
         line(QStringLiteral("waveColor: ") + value(QStringLiteral("color"), qmlString(color), bounds));
         line(QStringLiteral("topColor: ") + qmlString(colorTop));
+    } else if (type == QLatin1String("model3d")) {
+        conflict(el, bounds, QStringLiteral("spinSpeed"), QStringLiteral("spinSpeed"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("tiltX"), QStringLiteral("tiltX"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("spinY"), QStringLiteral("spinY"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("tiltZ"), QStringLiteral("tiltZ"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("lightColor"), QStringLiteral("lightColor"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("rimColor"), QStringLiteral("rimColor"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("ambient"), QStringLiteral("ambient"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("modelScale"), QStringLiteral("modelScale"), file, raw, where);
+        QString src;
+        ok &= str(el, QStringLiteral("src"), QString(), &src, file, raw, where);
+        if (src.isEmpty()) {
+            error(file, typeLine, where + QStringLiteral(".src"),
+                  QStringLiteral("model3d needs a \"src\" path to a .glb/.gltf asset inside the pack"));
+            ok = false;
+        } else {
+            const QString lower = src.toLower();
+            if (!lower.endsWith(QLatin1String(".glb")) && !lower.endsWith(QLatin1String(".gltf"))) {
+                error(file, findKeyLine(raw, QStringLiteral("src")), where + QStringLiteral(".src"),
+                      QStringLiteral("model3d asset \"%1\" must be a .glb or .gltf file").arg(src));
+                ok = false;
+            } else {
+                QString absolute, canonical;
+                if (!resolveInsidePack(packDir_, src, &absolute, &canonical) || !QFileInfo::exists(absolute)) {
+                    error(file, findKeyLine(raw, QStringLiteral("src")), where + QStringLiteral(".src"),
+                          QStringLiteral("3D asset \"%1\" was not found inside the pack").arg(src));
+                    ok = false;
+                } else {
+                    line(QStringLiteral("source: ") + qmlString(QUrl::fromLocalFile(absolute).toString()));
+                }
+            }
+        }
+        double fov = 40.0, distance = 3.6, modelScale = 1.0;
+        double tiltX = 14.0, spinY = 0.0, tiltZ = 0.0, spinSpeed = 24.0;
+        double bobAmp = 0.06, bobSpeed = 1.2, ambient = 0.45;
+        bool autoFit = true, interactive = false;
+        QString lightColor = QStringLiteral("#ffffff"), rimColor = QStringLiteral("#66ccff");
+        ok &= num(el, QStringLiteral("fov"), 40.0, &fov, file, raw, where);
+        if (fov < 15 || fov > 90) { error(file, findKeyLine(raw, QStringLiteral("fov")), where + QStringLiteral(".fov"), QStringLiteral("must be between 15 and 90")); ok = false; }
+        ok &= num(el, QStringLiteral("distance"), 3.6, &distance, file, raw, where);
+        if (distance < 0.5 || distance > 30) { error(file, findKeyLine(raw, QStringLiteral("distance")), where + QStringLiteral(".distance"), QStringLiteral("must be between 0.5 and 30")); ok = false; }
+        ok &= num(el, QStringLiteral("modelScale"), 1.0, &modelScale, file, raw, where);
+        if (modelScale < 0.05 || modelScale > 20) { error(file, findKeyLine(raw, QStringLiteral("modelScale")), where + QStringLiteral(".modelScale"), QStringLiteral("must be between 0.05 and 20")); ok = false; }
+        ok &= num(el, QStringLiteral("tiltX"), 14.0, &tiltX, file, raw, where);
+        ok &= num(el, QStringLiteral("spinY"), 0.0, &spinY, file, raw, where);
+        ok &= num(el, QStringLiteral("tiltZ"), 0.0, &tiltZ, file, raw, where);
+        ok &= num(el, QStringLiteral("spinSpeed"), 24.0, &spinSpeed, file, raw, where);
+        if (spinSpeed < -360 || spinSpeed > 360) { error(file, findKeyLine(raw, QStringLiteral("spinSpeed")), where + QStringLiteral(".spinSpeed"), QStringLiteral("must be between -360 and 360")); ok = false; }
+        ok &= num(el, QStringLiteral("bobAmplitude"), 0.06, &bobAmp, file, raw, where);
+        if (bobAmp < 0 || bobAmp > 1) { error(file, findKeyLine(raw, QStringLiteral("bobAmplitude")), where + QStringLiteral(".bobAmplitude"), QStringLiteral("must be between 0 and 1")); ok = false; }
+        ok &= num(el, QStringLiteral("bobSpeed"), 1.2, &bobSpeed, file, raw, where);
+        if (bobSpeed < 0 || bobSpeed > 8) { error(file, findKeyLine(raw, QStringLiteral("bobSpeed")), where + QStringLiteral(".bobSpeed"), QStringLiteral("must be between 0 and 8")); ok = false; }
+        ok &= num(el, QStringLiteral("ambient"), 0.45, &ambient, file, raw, where);
+        if (ambient < 0 || ambient > 2) { error(file, findKeyLine(raw, QStringLiteral("ambient")), where + QStringLiteral(".ambient"), QStringLiteral("must be between 0 and 2")); ok = false; }
+        ok &= flag(el, QStringLiteral("autoFit"), true, &autoFit, file, raw, where);
+        ok &= flag(el, QStringLiteral("interactive"), false, &interactive, file, raw, where);
+        if (!bound(QStringLiteral("lightColor"))) ok &= colour(el, QStringLiteral("lightColor"), QStringLiteral("#ffffff"), &lightColor, file, raw, where);
+        if (!bound(QStringLiteral("rimColor"))) ok &= colour(el, QStringLiteral("rimColor"), QStringLiteral("#66ccff"), &rimColor, file, raw, where);
+        line(QStringLiteral("fov: ") + qmlNumber(fov));
+        line(QStringLiteral("distance: ") + qmlNumber(distance));
+        line(QStringLiteral("modelScale: ") + value(QStringLiteral("modelScale"), qmlNumber(modelScale), bounds));
+        line(QStringLiteral("tiltX: ") + value(QStringLiteral("tiltX"), qmlNumber(tiltX), bounds));
+        line(QStringLiteral("spinY: ") + value(QStringLiteral("spinY"), qmlNumber(spinY), bounds));
+        line(QStringLiteral("tiltZ: ") + value(QStringLiteral("tiltZ"), qmlNumber(tiltZ), bounds));
+        line(QStringLiteral("spinSpeed: ") + value(QStringLiteral("spinSpeed"), qmlNumber(spinSpeed), bounds));
+        line(QStringLiteral("bobAmplitude: ") + qmlNumber(bobAmp));
+        line(QStringLiteral("bobSpeed: ") + qmlNumber(bobSpeed));
+        line(QStringLiteral("ambient: ") + value(QStringLiteral("ambient"), qmlNumber(ambient), bounds));
+        line(QStringLiteral("autoFit: ") + (autoFit ? QStringLiteral("true") : QStringLiteral("false")));
+        line(QStringLiteral("interactive: ") + (interactive ? QStringLiteral("true") : QStringLiteral("false")));
+        line(QStringLiteral("lightColor: ") + value(QStringLiteral("lightColor"), qmlString(lightColor), bounds));
+        line(QStringLiteral("rimColor: ") + value(QStringLiteral("rimColor"), qmlString(rimColor), bounds));
     } else if (type == QLatin1String("list")) {
         conflict(el, bounds, QStringLiteral("items"), QStringLiteral("items"), file, raw, where);
         if (ctx.inTemplate) {
@@ -1960,7 +2041,7 @@ bool Builder::parseElement(const QJsonObject& rawEl, const QString& file, const 
     const QString type = el.value(QStringLiteral("type")).toString();
     if (!isKnownType(type)) {
         error(file, typeLine, where + QStringLiteral(".type"),
-              QStringLiteral("unknown element type \"%1\" (group, rect, text, image, slider, ring, dial, spectrum, list, polygon, glow, particles, aurora, wave, part)").arg(type));
+              QStringLiteral("unknown element type \"%1\" (group, rect, text, image, slider, ring, dial, spectrum, list, polygon, glow, particles, aurora, wave, model3d, part)").arg(type));
         return false;
     }
 

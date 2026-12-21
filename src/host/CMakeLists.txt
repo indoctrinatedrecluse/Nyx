@@ -7,7 +7,13 @@
 # through this module directly: the theme manager validates a pack, generates
 # QML against these primitives and loads the result from disk at runtime.
 
-find_package(Qt6 ${NYX_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick Quick3D ShaderTools Network)
+option(NYX_ENABLE_3D "Enable Qt Quick 3D model3d primitive support (links Qt6::Quick3D)" ON)
+
+set(_nyx_qt_components Core Gui Qml Quick Network)
+if(NYX_ENABLE_3D)
+    list(APPEND _nyx_qt_components Quick3D ShaderTools)
+endif()
+find_package(Qt6 ${NYX_QT_MIN_VERSION} REQUIRED COMPONENTS ${_nyx_qt_components})
 
 qt_add_executable(nyx_host
     main.cpp
@@ -19,6 +25,8 @@ qt_add_executable(nyx_host
     shellintegration.cpp
     windowshape.h
     windowshape.cpp
+    nyxarchive.h
+    nyxarchive.cpp
     themecatalog.h
     themecatalog.cpp
     themebuilder.h
@@ -49,6 +57,7 @@ qt_add_qml_module(nyx_host
     QML_FILES
         qml/FallbackSurface.qml
         qml/FallbackSlot.qml
+        qml/ThemePicker.qml
         qml/NyxRect.qml
         qml/NyxText.qml
         qml/NyxImage.qml
@@ -63,6 +72,7 @@ qt_add_qml_module(nyx_host
         qml/NyxParticles.qml
         qml/NyxAurora.qml
         qml/NyxWave.qml
+        qml/NyxModel3D.qml
 )
 
 target_include_directories(nyx_host PRIVATE ${PROJECT_SOURCE_DIR}/src/api)
@@ -71,21 +81,34 @@ target_link_libraries(nyx_host PRIVATE
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
-    Qt6::Quick3D
     Qt6::Network
 )
+if(NYX_ENABLE_3D)
+    target_link_libraries(nyx_host PRIVATE Qt6::Quick3D)
+endif()
 
 if(WIN32)
     # Shell integration uses the System Media Transport Controls through
-    # C++/WinRT and the taskbar COM interfaces. The Windows SDK ships the
-    # C++/WinRT headers under <SDK>/Include/<version>/cppwinrt; make that
-    # directory visible to the compiler explicitly.
-    file(GLOB _nyx_cppwinrt_dirs
-        "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt"
-        "C:/Program Files/Windows Kits/10/Include/*/cppwinrt")
-    if(_nyx_cppwinrt_dirs)
-        list(SORT _nyx_cppwinrt_dirs)
-        list(GET _nyx_cppwinrt_dirs -1 _nyx_cppwinrt_dir)
+    # C++/WinRT and the taskbar COM interfaces. Prefer WindowsSdkDir from the
+    # MSVC environment before falling back to the default Kits glob.
+    set(_nyx_cppwinrt_dir "")
+    if(DEFINED ENV{WindowsSdkDir} AND DEFINED ENV{WindowsSDKVersion})
+        string(REGEX REPLACE "[/\\]+$" "" _nyx_sdk_ver "$ENV{WindowsSDKVersion}")
+        set(_nyx_env_cppwinrt "$ENV{WindowsSdkDir}/Include/${_nyx_sdk_ver}/cppwinrt")
+        if(EXISTS "${_nyx_env_cppwinrt}")
+            set(_nyx_cppwinrt_dir "${_nyx_env_cppwinrt}")
+        endif()
+    endif()
+    if(NOT _nyx_cppwinrt_dir)
+        file(GLOB _nyx_cppwinrt_dirs
+            "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt"
+            "C:/Program Files/Windows Kits/10/Include/*/cppwinrt")
+        if(_nyx_cppwinrt_dirs)
+            list(SORT _nyx_cppwinrt_dirs)
+            list(GET _nyx_cppwinrt_dirs -1 _nyx_cppwinrt_dir)
+        endif()
+    endif()
+    if(_nyx_cppwinrt_dir)
         target_include_directories(nyx_host PRIVATE "${_nyx_cppwinrt_dir}")
     endif()
     target_link_libraries(nyx_host PRIVATE windowsapp ole32 uuid)

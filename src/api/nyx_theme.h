@@ -154,6 +154,10 @@ inline constexpr const char* kSlotWindow = "window";
 //             amplitude (0..1 of height, bindable)
 //   wave      wireframe terrain mesh: color, colorTop, rows, amplitude (0..1
 //             of height, bindable), speed (bindable), frequency, wire
+//   model3d   real glTF 2.0 (.glb/.gltf) 3D asset rendered via Qt Quick 3D:
+//             src (under assets/), fov, distance, modelScale, tiltX, spinY,
+//             tiltZ, spinSpeed, bobAmplitude, bobSpeed, lightColor, rimColor,
+//             ambient, autoFit, interactive
 inline constexpr const char* kTypeGroup = "group";
 inline constexpr const char* kTypeRect = "rect";
 inline constexpr const char* kTypePolygon = "polygon";
@@ -169,5 +173,6 @@ inline constexpr const char* kTypeGlow = "glow";
 inline constexpr const char* kTypeParticles = "particles";
 inline constexpr const char* kTypeAurora = "aurora";
 inline constexpr const char* kTypeWave = "wave";
+inline constexpr const char* kTypeModel3D = "model3d";
 
 }  // namespace nyx::theme_api

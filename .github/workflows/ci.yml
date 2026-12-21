@@ -76,3 +76,29 @@ jobs:
         env:
           NYX_HOST: build/ci/nyx-host.exe
         run: python tests/test_pack_validation.py
+
+      - name: Test single-file .nyx archives
+        shell: pwsh
+        env:
+          NYX_HOST: build/ci/nyx-host.exe
+        run: python tests/test_archive.py
+
+      - name: Test core survival across host restart
+        shell: pwsh
+        env:
+          NYX_CORE: build/ci/src/core/nyx-core.exe
+          NYX_HOST: build/ci/nyx-host.exe
+          NYX_AUDIO_NULL: "1"
+        run: python tests/test_restart.py
+
+      - name: Package Windows bundle
+        shell: pwsh
+        run: |
+          pwsh -File tools/package.ps1 -BuildDir build/ci -OutDir dist/Nyx -QtDir "$env:QT_ROOT_DIR"
+          Compress-Archive -Path dist/Nyx\* -DestinationPath dist/Nyx-windows-x64.zip -Force
+
+      - name: Upload Windows package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nyx-windows-x64
+          path: dist/Nyx-windows-x64.zip

@@ -1,0 +1,10 @@
+{
+  "id": "nyx.samurai",
+  "name": "Samurai // Chrome Axe",
+  "version": "1.2.0",
+  "api": "1.1",
+  "tier": "standard",
+  "entry": "interface/main.theme",
+  "description": "A Cyberpunk 2077 & Samurai-inspired electric-guitar shaped deck: sharp headstock with chrome tuning pegs, neon-stringed fretboard carrying a ten-band equalizer, sculpted double-cutaway obsidian/crimson body with a beat-reactive 3D chrome axe centerpiece, amp spectrum, volume dial, opacity & always-on-top controls, ReplayGain, repeat/shuffle/sleep, library refresh and setlist queue.",
+  "preview": "assets/preview.png"
+}

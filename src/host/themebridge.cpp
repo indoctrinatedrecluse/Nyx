@@ -2,7 +2,9 @@
 
 #include "playerclient.h"
 
+#include <QFileInfo>
 #include <QQuickWindow>
+#include <QUrl>
 #include <QVariant>
 #include <QtDebug>
 
@@ -53,6 +55,47 @@ bool ThemeBridge::windowFocused() const
 double ThemeBridge::windowOpacity() const
 {
     return window_ ? window_->opacity() : 1.0;
+}
+
+void ThemeBridge::setThemes(const QVariantList& themes, const QString& activeId)
+{
+    themes_ = themes;
+    activeThemeId_ = activeId;
+    emit themesChanged();
+}
+
+void ThemeBridge::setThemeNotice(const QString& notice)
+{
+    if (themeNotice_ == notice) return;
+    themeNotice_ = notice;
+    emit themeNoticeChanged();
+}
+
+void ThemeBridge::selectTheme(const QString& idOrPath)
+{
+    if (!idOrPath.isEmpty()) emit themeRequested(idOrPath);
+}
+
+void ThemeBridge::reloadTheme()
+{
+    emit reloadRequested();
+}
+
+void ThemeBridge::refreshThemes()
+{
+    emit refreshThemesRequested();
+}
+
+void ThemeBridge::openDroppedUrl(const QUrl& url)
+{
+    const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    if (path.isEmpty()) return;
+    const QFileInfo fi(path);
+    if (fi.suffix().compare(QLatin1String("nyx"), Qt::CaseInsensitive) == 0 || fi.isDir()) {
+        emit themeRequested(fi.absoluteFilePath());
+        return;
+    }
+    if (player_) player_->playFile(fi.absoluteFilePath());
 }
 
 void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
