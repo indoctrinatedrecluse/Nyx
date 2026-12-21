@@ -16,6 +16,7 @@ struct Track {
     std::string album;
     std::int64_t durationMs = 0;
     float replayGainDb = 0.0f;  // REPLAYGAIN_*_GAIN tag in dB, 0 when untagged
+    std::string artPath;        // cached extracted cover art path (UTF-8), empty when none
 };
 
 // A named, ordered list of library track ids. Rows are addressed by index.

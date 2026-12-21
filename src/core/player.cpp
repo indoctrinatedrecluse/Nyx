@@ -15,6 +15,7 @@
 #include <deque>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <random>
 
@@ -32,6 +33,7 @@
 #include <tag.h>
 #include <tfile.h>
 #include <tpropertymap.h>
+#include <tvariant.h>
 
 namespace nyx {
 
@@ -97,6 +99,47 @@ float replayGainLinear(float db)
     return db == 0.0f ? 1.0f : std::pow(10.0f, db / 20.0f);
 }
 
+std::string extractAlbumArt(TagLib::File* tagFile, const fs::path& audioFile)
+{
+    if (!tagFile) return {};
+    const auto props = tagFile->complexProperties("PICTURE");
+    if (props.isEmpty()) return {};
+    const auto& pic = props.front();
+    const auto dataIt = pic.find("data");
+    if (dataIt == pic.end()) return {};
+    const TagLib::ByteVector bytes = dataIt->second.toByteVector();
+    if (bytes.isEmpty() || bytes.size() > 4 * 1024 * 1024) return {};
+
+    std::string ext = ".jpg";
+    if (const auto mimeIt = pic.find("mimeType"); mimeIt != pic.end()) {
+        const std::string mime = mimeIt->second.toString().to8Bit(true);
+        if (mime.find("png") != std::string::npos) ext = ".png";
+        else if (mime.find("webp") != std::string::npos) ext = ".webp";
+    } else if (bytes.size() >= 4 && static_cast<unsigned char>(bytes[0]) == 0x89 &&
+               bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
+        ext = ".png";
+    }
+
+    // FNV-1a 64-bit hash of the audio path for a stable cache filename
+    const std::string key = toUtf8(audioFile);
+    std::uint64_t h = 14695981039346656037ULL;
+    for (unsigned char c : key) { h ^= c; h *= 1099511628211ULL; }
+    char name[32];
+    std::snprintf(name, sizeof(name), "%016llx%s", static_cast<unsigned long long>(h), ext.c_str());
+
+    std::error_code ec;
+    const fs::path artDir = fs::path(settingsDir()) / "art";
+    fs::create_directories(artDir, ec);
+    if (ec) return {};
+    const fs::path outPath = artDir / name;
+    if (!fs::exists(outPath, ec)) {
+        std::ofstream out(outPath, std::ios::binary | std::ios::trunc);
+        if (!out) return {};
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    }
+    return toUtf8(outPath);
+}
+
 Track makeTrackFromFile(std::uint64_t id, const fs::path& file)
 {
     Track track;
@@ -114,8 +157,10 @@ Track makeTrackFromFile(std::uint64_t id, const fs::path& file)
     }
     if (const TagLib::AudioProperties* props = ref.audioProperties())
         track.durationMs = props->lengthInMilliseconds();
-    if (TagLib::File* tagFile = ref.file())
+    if (TagLib::File* tagFile = ref.file()) {
         track.replayGainDb = replayGainFromProperties(tagFile->properties());
+        track.artPath = extractAlbumArt(tagFile, file);
+    }
     return track;
 }
 

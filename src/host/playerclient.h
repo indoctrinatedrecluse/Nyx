@@ -30,6 +30,7 @@ class PlayerClient : public QObject
     Q_PROPERTY(QString title READ title NOTIFY stateChanged)
     Q_PROPERTY(QString artist READ artist NOTIFY stateChanged)
     Q_PROPERTY(QString album READ album NOTIFY stateChanged)
+    Q_PROPERTY(QString trackArt READ trackArt NOTIFY stateChanged)
     Q_PROPERTY(double volume READ volume NOTIFY stateChanged)
     Q_PROPERTY(bool muted READ muted NOTIFY stateChanged)
     Q_PROPERTY(bool replayGain READ replayGain NOTIFY stateChanged)
@@ -74,6 +75,7 @@ public:
     QString title() const { return title_; }
     QString artist() const { return artist_; }
     QString album() const { return album_; }
+    QString trackArt() const { return trackArt_; }
     double volume() const { return volume_; }
     bool muted() const { return muted_; }
     bool replayGain() const { return replayGain_; }
@@ -191,6 +193,7 @@ private:
     QString title_;
     QString artist_;
     QString album_;
+    QString trackArt_;
     double volume_ = 0.8;
     bool muted_ = false;
     bool replayGain_ = true;

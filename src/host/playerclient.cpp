@@ -104,11 +104,13 @@ void PlayerClient::handleLine(const QByteArray& line)
             title_ = t.value(QStringLiteral("title")).toString();
             artist_ = t.value(QStringLiteral("artist")).toString();
             album_ = t.value(QStringLiteral("album")).toString();
+            trackArt_ = t.value(QStringLiteral("art")).toString();
         } else {
             trackId_ = 0;
             title_.clear();
             artist_.clear();
             album_.clear();
+            trackArt_.clear();
         }
         emit stateChanged();
         return;

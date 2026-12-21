@@ -75,9 +75,12 @@ std::string trackJson(const Track& track)
     char head[128];
     std::snprintf(head, sizeof(head), "{\"id\":%llu,\"durationMs\":%lld,",
                   static_cast<unsigned long long>(track.id), static_cast<long long>(track.durationMs));
-    return std::string(head) + "\"title\":\"" + jsonEscape(track.title) + "\",\"artist\":\"" +
-           jsonEscape(track.artist) + "\",\"album\":\"" + jsonEscape(track.album) + "\",\"path\":\"" +
-           jsonEscape(track.path) + "\"}";
+    std::string out = std::string(head) + "\"title\":\"" + jsonEscape(track.title) + "\",\"artist\":\"" +
+                      jsonEscape(track.artist) + "\",\"album\":\"" + jsonEscape(track.album) + "\",\"path\":\"" +
+                      jsonEscape(track.path) + "\"";
+    if (!track.artPath.empty()) out += ",\"art\":\"" + jsonEscape(track.artPath) + "\"";
+    out += "}";
+    return out;
 }
 
 std::string tracksJson(const std::vector<Track>& tracks)
