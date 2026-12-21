@@ -234,4 +234,4 @@ Spike I (sign-in surface) stays on hold; the deferred account route needs no emb
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). Third-party components keep their own terms: vendored `third_party/miniaudio` is MIT-0 / public domain, and the Qt 6 modules, decoder codecs and any codec pool are audited separately before the first release.
+MIT — see [LICENSE](LICENSE), which also carries entries for the third-party components (miniaudio, stb_vorbis, Opus, TagLib, Qt 6 and Windows system components). Note that `nyx-host` links Qt Quick 3D, which Qt offers under GPL-3.0-only or a commercial license, so binary packaging must account for that.
