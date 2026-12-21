@@ -4929,6 +4929,25 @@
           "field": "opacity"
         }
       }
+    },
+    {
+      "element": "meta.out.lbl",
+      "type": "text",
+      "x": 1198,
+      "y": 822,
+      "w": 180,
+      "h": 14,
+      "color": "#7bd6c8",
+      "size": 7.5,
+      "weight": 700,
+      "family": "Consolas",
+      "elide": true,
+      "bind": {
+        "text": {
+          "component": "audio",
+          "field": "output"
+        }
+      }
     }
   ]
 }

@@ -2166,6 +2166,25 @@
       "size": 7,
       "weight": 700,
       "family": "Consolas"
+    },
+    {
+      "element": "meta.out.lbl",
+      "type": "text",
+      "x": 834,
+      "y": 658,
+      "w": 396,
+      "h": 14,
+      "color": "#00f0ff",
+      "size": 7.5,
+      "weight": 700,
+      "family": "Consolas",
+      "elide": true,
+      "bind": {
+        "text": {
+          "component": "audio",
+          "field": "output"
+        }
+      }
     }
   ]
 }
