@@ -61,6 +61,7 @@ qt_add_qml_module(nyx_host
         qml/FallbackSlot.qml
         qml/ThemePicker.qml
         qml/MediaDrawer.qml
+        qml/MiniWidget.qml
         qml/NyxRect.qml
         qml/NyxText.qml
         qml/NyxImage.qml

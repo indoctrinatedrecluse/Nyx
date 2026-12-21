@@ -21,6 +21,7 @@
 #include <QIcon>
 #include <QImage>
 #include <QJsonDocument>
+#include <QKeyEvent>
 #include <QPainter>
 #include <QPointer>
 #include <QQmlApplicationEngine>
@@ -34,6 +35,7 @@
 #include <QVariant>
 
 #include <cstdlib>
+#include <functional>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -57,6 +59,7 @@ struct Options {
     bool noSingleInstance = false;
     bool picker = false;
     bool drawer = false;
+    bool widget = false;
     bool help = false;
 };
 
@@ -98,8 +101,9 @@ void printUsage(QTextStream& out)
            "  --no-watch           Do not hot-reload when the active pack's files change\n"
            "  --no-shell           Do not bind SMTC media keys or taskbar thumbnail buttons\n"
            "  --no-single-instance Do not hand off to (or listen for) a running host instance\n"
-           "  --picker             Open the visual theme pack picker window\n"
-           "  --drawer             Open the media drawer (playlists, audio output, library, art)\n"
+           "  --picker             Open the visual theme pack picker window (Ctrl+T)\n"
+           "  --drawer             Open the media drawer (playlists, audio output, library, art) (Ctrl+L)\n"
+           "  --widget             Open the floating always-on-top Picture-in-Picture mini-widget (Ctrl+W)\n"
            "  --screenshot <file>  Save the rendered window to a PNG file once and exit\n"
            "  --screenshot-delay <ms>  Wait this long before taking the screenshot (default 1500)\n"
            "  --help               Show this text\n\n"
@@ -177,6 +181,8 @@ bool parseArgs(int argc, char* argv[], Options* opts, QString* error)
             opts->picker = true;
         } else if (key == QLatin1String("--drawer")) {
             opts->drawer = true;
+        } else if (key == QLatin1String("--widget")) {
+            opts->widget = true;
         } else if (key == QLatin1String("--screenshot")) {
             if (!takeValue(&opts->screenshot)) {
                 *error = QStringLiteral("--screenshot needs an output PNG path");
@@ -496,28 +502,80 @@ int runGui(int argc, char* argv[])
         }
     });
 
-    if (opts.picker && opts.screenshot.isEmpty()) {
-        engine.setInitialProperties({
-            {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
-        });
-        engine.loadFromModule("Nyx.Host", "ThemePicker");
-        if (!engine.rootObjects().isEmpty()) {
-            if (QQuickWindow* pw = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast()))
-                pw->show();
-        }
-    }
+    QPointer<QQuickWindow> pickerWindow;
+    QPointer<QQuickWindow> drawerWindow;
+    QPointer<QQuickWindow> widgetWindow;
 
-    if (opts.drawer && opts.screenshot.isEmpty()) {
-        engine.setInitialProperties({
-            {QStringLiteral("player"), QVariant::fromValue(static_cast<QObject*>(&playerClient))},
-            {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
-        });
-        engine.loadFromModule("Nyx.Host", "MediaDrawer");
-        if (!engine.rootObjects().isEmpty()) {
-            if (QQuickWindow* dw = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast()))
-                dw->show();
+    auto togglePicker = [&]() {
+        if (!pickerWindow) {
+            engine.setInitialProperties({
+                {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
+            });
+            engine.loadFromModule("Nyx.Host", "ThemePicker");
+            if (!engine.rootObjects().isEmpty())
+                pickerWindow = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast());
         }
-    }
+        if (!pickerWindow) return;
+        if (pickerWindow->isVisible()) pickerWindow->hide();
+        else { pickerWindow->show(); pickerWindow->raise(); pickerWindow->requestActivate(); }
+    };
+
+    auto toggleDrawer = [&]() {
+        if (!drawerWindow) {
+            engine.setInitialProperties({
+                {QStringLiteral("player"), QVariant::fromValue(static_cast<QObject*>(&playerClient))},
+                {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
+            });
+            engine.loadFromModule("Nyx.Host", "MediaDrawer");
+            if (!engine.rootObjects().isEmpty())
+                drawerWindow = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast());
+        }
+        if (!drawerWindow) return;
+        if (drawerWindow->isVisible()) drawerWindow->hide();
+        else { drawerWindow->show(); drawerWindow->raise(); drawerWindow->requestActivate(); }
+    };
+
+    auto toggleWidget = [&]() {
+        if (!widgetWindow) {
+            engine.setInitialProperties({
+                {QStringLiteral("player"), QVariant::fromValue(static_cast<QObject*>(&playerClient))},
+            });
+            engine.loadFromModule("Nyx.Host", "MiniWidget");
+            if (!engine.rootObjects().isEmpty())
+                widgetWindow = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast());
+        }
+        if (!widgetWindow) return;
+        if (widgetWindow->isVisible()) widgetWindow->hide();
+        else { widgetWindow->show(); widgetWindow->raise(); }
+    };
+
+    // Global in-app shortcuts (Ctrl+T picker, Ctrl+L drawer, Ctrl+W PiP widget)
+    class ShortcutFilter : public QObject {
+    public:
+        std::function<void()> onPicker, onDrawer, onWidget;
+    protected:
+        bool eventFilter(QObject* obj, QEvent* event) override {
+            Q_UNUSED(obj);
+            if (event->type() == QEvent::KeyPress) {
+                auto* ke = static_cast<QKeyEvent*>(event);
+                if (ke->modifiers() == Qt::ControlModifier) {
+                    if (ke->key() == Qt::Key_T && onPicker) { onPicker(); return true; }
+                    if (ke->key() == Qt::Key_L && onDrawer) { onDrawer(); return true; }
+                    if (ke->key() == Qt::Key_W && onWidget) { onWidget(); return true; }
+                }
+            }
+            return false;
+        }
+    };
+    ShortcutFilter shortcutFilter;
+    shortcutFilter.onPicker = togglePicker;
+    shortcutFilter.onDrawer = toggleDrawer;
+    shortcutFilter.onWidget = toggleWidget;
+    if (opts.screenshot.isEmpty()) app.installEventFilter(&shortcutFilter);
+
+    if (opts.picker && opts.screenshot.isEmpty()) togglePicker();
+    if (opts.drawer && opts.screenshot.isEmpty()) toggleDrawer();
+    if (opts.widget && opts.screenshot.isEmpty()) toggleWidget();
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&]() {
         HostSettings snapshot;
