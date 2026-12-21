@@ -11,8 +11,8 @@ jobs:
     timeout-minutes: 45
     env:
       QT_VERSION: "6.12.1"
-      QT_DOWNLOAD_ROOT: ${{ runner.workspace }}/Qt
-      QT_ROOT_DIR: ${{ runner.workspace }}/Qt/6.12.1/msvc2022_64
+      QT_DOWNLOAD_ROOT: ${{ github.workspace }}/../Qt
+      QT_ROOT_DIR: ${{ github.workspace }}/../Qt/6.12.1/msvc2022_64
 
     steps:
       - uses: actions/checkout@v4
