@@ -58,6 +58,7 @@ jobs:
           NYX_CORE: build/release/src/core/nyx-core.exe
           NYX_HOST: build/release/nyx-host.exe
           NYX_AUDIO_NULL: "1"
+          QTDIR: ${{ env.QT_ROOT_DIR }}
         run: |
           python tests/test_contract.py
           python tests/test_formats.py

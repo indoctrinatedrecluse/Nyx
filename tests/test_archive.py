@@ -14,7 +14,7 @@ import nyx_harness as h  # noqa: E402
 
 def run_validate(target: Path):
     env = dict(os.environ)
-    qt = env.get("QTDIR")
+    qt = env.get("QTDIR") or env.get("QT_ROOT_DIR")
     if qt:
         env["PATH"] = os.path.join(qt, "bin") + os.pathsep + env.get("PATH", "")
     r = subprocess.run([str(h.HOST), "--validate", str(target)],

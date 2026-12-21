@@ -81,6 +81,7 @@ jobs:
         shell: pwsh
         env:
           NYX_HOST: build/ci/nyx-host.exe
+          QTDIR: ${{ env.QT_ROOT_DIR }}
         run: python tests/test_archive.py
 
       - name: Test core survival across host restart
