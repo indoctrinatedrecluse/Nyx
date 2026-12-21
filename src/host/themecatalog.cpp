@@ -317,6 +317,8 @@ QList<ComponentInfo> buildComponents()
                  boundedArg(QStringLiteral("height"), 150.0, 8192.0)}),
         command(QStringLiteral("setOpacity"),
                 {boundedArg(QStringLiteral("value"), 0.2, 1.0)}),
+        command(QStringLiteral("openPicker"), {}),
+        command(QStringLiteral("switchToWidget"), {}),
     };
     list.append(window);
 

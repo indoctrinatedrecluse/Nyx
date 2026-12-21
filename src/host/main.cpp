@@ -558,6 +558,10 @@ int runGui(int argc, char* argv[])
 
     QObject::connect(&bridge, &ThemeBridge::togglePickerRequested, &app, togglePicker);
     QObject::connect(&bridge, &ThemeBridge::toggleDrawerRequested, &app, toggleDrawer);
+    QObject::connect(&bridge, &ThemeBridge::switchToWidgetRequested, &app, [&]() {
+        if (!widgetWindow || !widgetWindow->isVisible()) toggleWidget();
+        if (activeWindow) activeWindow->hide();
+    });
     QObject::connect(&bridge, &ThemeBridge::showMainWindowRequested, &app, [&]() {
         if (activeWindow) {
             activeWindow->show();
@@ -652,6 +656,25 @@ int runGui(int argc, char* argv[])
         QAction* actToWidget = trayMenu.addAction(QStringLiteral("Switch to Mini Widget"));
         QAction* actToggleWidget = trayMenu.addAction(QStringLiteral("Toggle Mini Widget (Ctrl+W)"));
         trayMenu.addSeparator();
+        QMenu* themesSubmenu = trayMenu.addMenu(QStringLiteral("Switch Theme"));
+        auto rebuildTrayThemes = [&, themesSubmenu]() {
+            themesSubmenu->clear();
+            const QString currentId = manager.currentThemeId();
+            const QList<ThemeManager::Entry> entries = manager.scan();
+            for (const ThemeManager::Entry& entry : entries) {
+                if (!entry.valid) continue;
+                QAction* a = themesSubmenu->addAction(entry.name.isEmpty() ? entry.id : entry.name);
+                a->setCheckable(true);
+                a->setChecked(entry.id == currentId);
+                const QString id = entry.id;
+                QObject::connect(a, &QAction::triggered, &app, [&bridge, id]() {
+                    bridge.selectTheme(id);
+                });
+            }
+        };
+        rebuildTrayThemes();
+        QObject::connect(&manager, &ThemeManager::themeChanged, &app, rebuildTrayThemes);
+        QObject::connect(&bridge, &ThemeBridge::themesChanged, &app, rebuildTrayThemes);
         QAction* actPicker = trayMenu.addAction(QStringLiteral("Theme Picker… (Ctrl+T)"));
         QAction* actDrawer = trayMenu.addAction(QStringLiteral("Media Drawer… (Ctrl+L)"));
         trayMenu.addSeparator();

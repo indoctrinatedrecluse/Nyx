@@ -66,6 +66,7 @@ signals:
     void showMainWindowRequested();
     void togglePickerRequested();
     void toggleDrawerRequested();
+    void switchToWidgetRequested();
 
 private:
     PlayerClient* player_ = nullptr;

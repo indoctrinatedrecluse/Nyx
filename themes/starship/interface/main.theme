@@ -3965,6 +3965,72 @@
           "field": "output"
         }
       }
+    },
+    {
+      "element": "mode.picker",
+      "type": "rect",
+      "x": 994,
+      "y": 318,
+      "w": 60,
+      "h": 26,
+      "radius": 6,
+      "fill": "#0d1f30",
+      "stroke": "#4fd8ff",
+      "borderWidth": 1.3,
+      "on": {
+        "click": {
+          "command": "window.openPicker"
+        }
+      }
+    },
+    {
+      "element": "mode.picker.lbl",
+      "type": "text",
+      "x": 996,
+      "y": 318,
+      "w": 56,
+      "h": 26,
+      "align": "center",
+      "valign": "center",
+      "text": "HULL",
+      "color": "#9beeff",
+      "size": 8,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "letterSpacing": 0.6
+    },
+    {
+      "element": "mode.widget",
+      "type": "rect",
+      "x": 1060,
+      "y": 318,
+      "w": 48,
+      "h": 26,
+      "radius": 6,
+      "fill": "#211912",
+      "stroke": "#ffb347",
+      "borderWidth": 1.3,
+      "on": {
+        "click": {
+          "command": "window.switchToWidget"
+        }
+      }
+    },
+    {
+      "element": "mode.widget.lbl",
+      "type": "text",
+      "x": 1062,
+      "y": 318,
+      "w": 44,
+      "h": 26,
+      "align": "center",
+      "valign": "center",
+      "text": "POD",
+      "color": "#ffe4b5",
+      "size": 8,
+      "weight": 700,
+      "family": "Bahnschrift",
+      "letterSpacing": 0.6
     }
   ]
 }

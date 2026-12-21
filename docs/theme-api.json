@@ -752,6 +752,18 @@
                     ],
                     "name": "window.setOpacity",
                     "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "window.openPicker",
+                    "supported": true
+                },
+                {
+                    "args": [
+                    ],
+                    "name": "window.switchToWidget",
+                    "supported": true
                 }
             ],
             "fields": [

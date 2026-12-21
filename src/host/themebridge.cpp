@@ -218,6 +218,10 @@ void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
         if (!window_) return;
         window_->setOpacity(qBound(0.2, args.value(QStringLiteral("value")).toDouble(), 1.0));
         emit windowChanged();
+    } else if (command == QLatin1String("window.openPicker")) {
+        emit togglePickerRequested();
+    } else if (command == QLatin1String("window.switchToWidget")) {
+        emit switchToWidgetRequested();
     } else {
         qWarning("nyx: unknown theme command \"%s\"", qPrintable(command));
     }
