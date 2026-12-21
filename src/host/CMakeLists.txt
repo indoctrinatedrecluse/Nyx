@@ -73,6 +73,7 @@ qt_add_qml_module(nyx_host
         qml/NyxAurora.qml
         qml/NyxWave.qml
         qml/NyxModel3D.qml
+        qml/NyxShader.qml
 )
 
 target_include_directories(nyx_host PRIVATE ${PROJECT_SOURCE_DIR}/src/api)

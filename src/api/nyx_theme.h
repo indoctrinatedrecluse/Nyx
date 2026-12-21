@@ -158,6 +158,8 @@ inline constexpr const char* kSlotWindow = "window";
 //             src (under assets/), fov, distance, modelScale, tiltX, spinY,
 //             tiltZ, spinSpeed, bobAmplitude, bobSpeed, lightColor, rimColor,
 //             ambient, autoFit, interactive
+//   shader    curated animated effect overlay: preset (scanlines, hologram,
+//             plasma, pulse), color, secondaryColor, intensity, speed
 inline constexpr const char* kTypeGroup = "group";
 inline constexpr const char* kTypeRect = "rect";
 inline constexpr const char* kTypePolygon = "polygon";
@@ -174,5 +176,6 @@ inline constexpr const char* kTypeParticles = "particles";
 inline constexpr const char* kTypeAurora = "aurora";
 inline constexpr const char* kTypeWave = "wave";
 inline constexpr const char* kTypeModel3D = "model3d";
+inline constexpr const char* kTypeShader = "shader";
 
 }  // namespace nyx::theme_api

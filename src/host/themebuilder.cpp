@@ -464,6 +464,10 @@ bool findTarget(const QString& type, const QString& target, TargetSpec* spec)
         {"model3d", "rimColor", "rimColor", TargetKind::Color},
         {"model3d", "ambient", "ambient", TargetKind::Number},
         {"model3d", "modelScale", "modelScale", TargetKind::Number},
+        {"shader", "color", "tint", TargetKind::Color},
+        {"shader", "secondaryColor", "secondaryColor", TargetKind::Color},
+        {"shader", "intensity", "intensity", TargetKind::Number},
+        {"shader", "speed", "speed", TargetKind::Number},
     };
     for (const Row& row : rows) {
         if (type == QLatin1String(row.type) && target == QLatin1String(row.target)) {
@@ -476,7 +480,8 @@ bool findTarget(const QString& type, const QString& target, TargetSpec* spec)
         || type == QLatin1String("image") || type == QLatin1String("group") || type == QLatin1String("ring")
         || type == QLatin1String("polygon") || type == QLatin1String("glow")
         || type == QLatin1String("particles") || type == QLatin1String("aurora")
-        || type == QLatin1String("wave") || type == QLatin1String("model3d");
+        || type == QLatin1String("wave") || type == QLatin1String("model3d")
+        || type == QLatin1String("shader");
     const bool plain = box || type == QLatin1String("dial") || type == QLatin1String("slider")
         || type == QLatin1String("spectrum") || type == QLatin1String("list");
     if (plain && target == QLatin1String("opacity")) { spec->qmlProp = QStringLiteral("opacity"); spec->kind = TargetKind::Number; return true; }
@@ -533,7 +538,8 @@ bool isKnownType(const QString& type)
         || type == QLatin1String(theme_api::kTypeList) || type == QLatin1String(theme_api::kTypePart)
         || type == QLatin1String(theme_api::kTypePolygon) || type == QLatin1String(theme_api::kTypeGlow)
         || type == QLatin1String(theme_api::kTypeParticles) || type == QLatin1String(theme_api::kTypeAurora)
-        || type == QLatin1String(theme_api::kTypeWave) || type == QLatin1String(theme_api::kTypeModel3D);
+        || type == QLatin1String(theme_api::kTypeWave) || type == QLatin1String(theme_api::kTypeModel3D)
+        || type == QLatin1String(theme_api::kTypeShader);
 }
 
 const char* kOriginMap[][2] = {
@@ -1415,6 +1421,7 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         : type == QLatin1String("aurora") ? QStringLiteral("NyxAurora")
         : type == QLatin1String("wave") ? QStringLiteral("NyxWave")
         : type == QLatin1String("model3d") ? QStringLiteral("NyxModel3D")
+        : type == QLatin1String("shader") ? QStringLiteral("NyxShader")
         : QStringLiteral("NyxList");
 
     emitLine(sink, indent, qmlType + QStringLiteral(" {"));
@@ -1926,6 +1933,32 @@ bool Builder::emitElement(const QJsonObject& el, const QString& type, const QStr
         line(QStringLiteral("interactive: ") + (interactive ? QStringLiteral("true") : QStringLiteral("false")));
         line(QStringLiteral("lightColor: ") + value(QStringLiteral("lightColor"), qmlString(lightColor), bounds));
         line(QStringLiteral("rimColor: ") + value(QStringLiteral("rimColor"), qmlString(rimColor), bounds));
+    } else if (type == QLatin1String("shader")) {
+        conflict(el, bounds, QStringLiteral("color"), QStringLiteral("color"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("secondaryColor"), QStringLiteral("secondaryColor"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("intensity"), QStringLiteral("intensity"), file, raw, where);
+        conflict(el, bounds, QStringLiteral("speed"), QStringLiteral("speed"), file, raw, where);
+        QString preset = QStringLiteral("scanlines");
+        ok &= str(el, QStringLiteral("preset"), QStringLiteral("scanlines"), &preset, file, raw, where);
+        if (preset != QLatin1String("scanlines") && preset != QLatin1String("hologram")
+            && preset != QLatin1String("plasma") && preset != QLatin1String("pulse")) {
+            error(file, findKeyLine(raw, QStringLiteral("preset")), where + QStringLiteral(".preset"),
+                  QStringLiteral("must be scanlines, hologram, plasma or pulse"));
+            ok = false;
+        }
+        double intensity = 0.45, speed = 1.0;
+        QString color = QStringLiteral("#ff2442"), secondaryColor = QStringLiteral("#00f0ff");
+        ok &= num(el, QStringLiteral("intensity"), 0.45, &intensity, file, raw, where);
+        if (intensity < 0 || intensity > 1) { error(file, findKeyLine(raw, QStringLiteral("intensity")), where + QStringLiteral(".intensity"), QStringLiteral("must be between 0 and 1")); ok = false; }
+        ok &= num(el, QStringLiteral("speed"), 1.0, &speed, file, raw, where);
+        if (speed < 0 || speed > 8) { error(file, findKeyLine(raw, QStringLiteral("speed")), where + QStringLiteral(".speed"), QStringLiteral("must be between 0 and 8")); ok = false; }
+        if (!bound(QStringLiteral("color"))) ok &= colour(el, QStringLiteral("color"), QStringLiteral("#ff2442"), &color, file, raw, where);
+        if (!bound(QStringLiteral("secondaryColor"))) ok &= colour(el, QStringLiteral("secondaryColor"), QStringLiteral("#00f0ff"), &secondaryColor, file, raw, where);
+        line(QStringLiteral("preset: ") + qmlString(preset));
+        line(QStringLiteral("tint: ") + value(QStringLiteral("color"), qmlString(color), bounds));
+        line(QStringLiteral("secondaryColor: ") + value(QStringLiteral("secondaryColor"), qmlString(secondaryColor), bounds));
+        line(QStringLiteral("intensity: ") + value(QStringLiteral("intensity"), qmlNumber(intensity), bounds));
+        line(QStringLiteral("speed: ") + value(QStringLiteral("speed"), qmlNumber(speed), bounds));
     } else if (type == QLatin1String("list")) {
         conflict(el, bounds, QStringLiteral("items"), QStringLiteral("items"), file, raw, where);
         if (ctx.inTemplate) {
@@ -2041,7 +2074,7 @@ bool Builder::parseElement(const QJsonObject& rawEl, const QString& file, const 
     const QString type = el.value(QStringLiteral("type")).toString();
     if (!isKnownType(type)) {
         error(file, typeLine, where + QStringLiteral(".type"),
-              QStringLiteral("unknown element type \"%1\" (group, rect, text, image, slider, ring, dial, spectrum, list, polygon, glow, particles, aurora, wave, model3d, part)").arg(type));
+              QStringLiteral("unknown element type \"%1\" (group, rect, text, image, slider, ring, dial, spectrum, list, polygon, glow, particles, aurora, wave, model3d, shader, part)").arg(type));
         return false;
     }
 

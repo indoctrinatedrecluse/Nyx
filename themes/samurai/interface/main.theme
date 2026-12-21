@@ -2185,6 +2185,36 @@
           "field": "output"
         }
       }
+    },
+    {
+      "element": "amp.shader",
+      "type": "shader",
+      "x": 824,
+      "y": 90,
+      "w": 412,
+      "h": 128,
+      "preset": "hologram",
+      "color": "#ff2442",
+      "secondaryColor": "#00f0ff",
+      "speed": 1.2,
+      "smoothMs": 120,
+      "bind": {
+        "intensity": {
+          "component": "analysis",
+          "field": "level",
+          "scale": {
+            "from": [
+              0,
+              1
+            ],
+            "to": [
+              0.18,
+              0.72
+            ],
+            "clamp": true
+          }
+        }
+      }
     }
   ]
 }
