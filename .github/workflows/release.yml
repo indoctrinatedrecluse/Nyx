@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      QT_VERSION: "6.12.1"
+      QT_DOWNLOAD_ROOT: ${{ github.workspace }}/../Qt
+      QT_ROOT_DIR: ${{ github.workspace }}/../Qt/6.12.1/msvc2022_64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Qt kit
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.QT_ROOT_DIR }}
+          key: qt-${{ env.QT_VERSION }}-msvc2022_64-quick3d-shadertools-v1
+
+      - name: Install Qt (official repository)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$env:QT_ROOT_DIR/.nyx-qt-install.json")) {
+            python -m pip install --disable-pip-version-check py7zr==1.1.0 defusedxml
+            python tools/install_qt.py --version $env:QT_VERSION --arch win64_msvc2022_64 --output $env:QT_DOWNLOAD_ROOT --modules qtquick3d qtshadertools qtquicktimeline qtimageformats
+          }
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure (Release)
+        shell: pwsh
+        run: >
+          cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DNYX_BUILD_HOST=ON -DNYX_ENABLE_3D=ON
+          -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+
+      - name: Build (Release)
+        shell: pwsh
+        run: cmake --build build/release --parallel
+
+      - name: Run test suite
+        shell: pwsh
+        env:
+          NYX_CORE: build/release/src/core/nyx-core.exe
+          NYX_HOST: build/release/nyx-host.exe
+          NYX_AUDIO_NULL: "1"
+        run: |
+          python tests/test_contract.py
+          python tests/test_formats.py
+          python tests/test_host_cli.py
+          python tests/test_pack_validation.py
+          python tests/test_archive.py
+          python tests/test_restart.py
+
+      - name: Package portable bundle (windeployqt)
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          pwsh -File tools/package.ps1 -BuildDir build/release -OutDir dist/Nyx -QtDir "$env:QT_ROOT_DIR"
+          Compress-Archive -Path dist/Nyx\* -DestinationPath "dist/Nyx-$tag-win64-portable.zip" -Force
+
+      - name: Build Windows installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}".TrimStart("v")
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/DNyxVersion=$ver" installer/Nyx.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/Nyx-*-win64-portable.zip
+            dist/Nyx-*-win64-setup.exe

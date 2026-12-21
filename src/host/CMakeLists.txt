@@ -9,7 +9,7 @@
 
 option(NYX_ENABLE_3D "Enable Qt Quick 3D model3d primitive support (links Qt6::Quick3D)" ON)
 
-set(_nyx_qt_components Core Gui Qml Quick Network)
+set(_nyx_qt_components Core Gui Widgets Qml Quick Network)
 if(NYX_ENABLE_3D)
     list(APPEND _nyx_qt_components Quick3D ShaderTools)
 endif()
@@ -84,6 +84,7 @@ target_include_directories(nyx_host PRIVATE ${PROJECT_SOURCE_DIR}/src/api)
 target_link_libraries(nyx_host PRIVATE
     Qt6::Core
     Qt6::Gui
+    Qt6::Widgets
     Qt6::Qml
     Qt6::Quick
     Qt6::Network

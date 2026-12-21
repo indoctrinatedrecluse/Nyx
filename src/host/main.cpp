@@ -13,8 +13,11 @@
 #include "thememanager.h"
 #include "windowshape.h"
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -22,6 +25,8 @@
 #include <QImage>
 #include <QJsonDocument>
 #include <QKeyEvent>
+#include <QMenu>
+#include <QMimeData>
 #include <QPainter>
 #include <QPointer>
 #include <QQmlApplicationEngine>
@@ -30,6 +35,7 @@
 #include <QRegion>
 #include <QString>
 #include <QStringList>
+#include <QSystemTrayIcon>
 #include <QTextStream>
 #include <QTimer>
 #include <QVariant>
@@ -301,7 +307,7 @@ int runCli(int argc, char* argv[])
 
 int runGui(int argc, char* argv[])
 {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     setIdentity();
     // Themes own the window chrome, but the taskbar/alt-tab entry keeps the
     // app's own Nyx icon.
@@ -587,6 +593,103 @@ int runGui(int argc, char* argv[])
     if (opts.picker && opts.screenshot.isEmpty()) togglePicker();
     if (opts.drawer && opts.screenshot.isEmpty()) toggleDrawer();
     if (opts.widget) toggleWidget();
+
+    // Drag-and-drop filter for .nyx themes, theme folders, and audio files
+    class DropFilter : public QObject {
+    public:
+        std::function<void(const QList<QUrl>&)> onDrop;
+    protected:
+        bool eventFilter(QObject* obj, QEvent* event) override {
+            Q_UNUSED(obj);
+            if (event->type() == QEvent::DragEnter) {
+                auto* de = static_cast<QDragEnterEvent*>(event);
+                if (de->mimeData() && de->mimeData()->hasUrls()) {
+                    de->acceptProposedAction();
+                    return true;
+                }
+            } else if (event->type() == QEvent::Drop) {
+                auto* de = static_cast<QDropEvent*>(event);
+                if (de->mimeData() && de->mimeData()->hasUrls() && onDrop) {
+                    onDrop(de->mimeData()->urls());
+                    de->acceptProposedAction();
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
+    DropFilter dropFilter;
+    dropFilter.onDrop = [&](const QList<QUrl>& urls) {
+        QStringList audioFiles;
+        for (const QUrl& u : urls) {
+            if (!u.isLocalFile()) continue;
+            const QFileInfo fi(u.toLocalFile());
+            if (fi.isDir() || fi.suffix().compare(QLatin1String("nyx"), Qt::CaseInsensitive) == 0) {
+                bridge.selectTheme(fi.absoluteFilePath());
+            } else {
+                audioFiles << fi.absoluteFilePath();
+            }
+        }
+        if (!audioFiles.isEmpty()) {
+            pendingFiles += audioFiles;
+            flushPendingFiles();
+        }
+    };
+    if (activeWindow) activeWindow->installEventFilter(&dropFilter);
+    QObject::connect(&manager, &ThemeManager::themeChanged, &app, [&](const QString&) {
+        if (activeWindow) activeWindow->installEventFilter(&dropFilter);
+    });
+
+    // System tray icon: switch between foreground theme and floating PiP widget
+    QSystemTrayIcon tray;
+    QMenu trayMenu;
+    if (opts.screenshot.isEmpty() && useShell && QSystemTrayIcon::isSystemTrayAvailable()) {
+        app.setQuitOnLastWindowClosed(false);
+        tray.setIcon(QIcon(QStringLiteral(":/nyx.png")));
+        tray.setToolTip(QStringLiteral("Nyx"));
+
+        QAction* actShowFull = trayMenu.addAction(QStringLiteral("Show Full Theme"));
+        QAction* actToWidget = trayMenu.addAction(QStringLiteral("Switch to Mini Widget"));
+        QAction* actToggleWidget = trayMenu.addAction(QStringLiteral("Toggle Mini Widget (Ctrl+W)"));
+        trayMenu.addSeparator();
+        QAction* actPicker = trayMenu.addAction(QStringLiteral("Theme Picker… (Ctrl+T)"));
+        QAction* actDrawer = trayMenu.addAction(QStringLiteral("Media Drawer… (Ctrl+L)"));
+        trayMenu.addSeparator();
+        QAction* actPlayPause = trayMenu.addAction(QStringLiteral("Play / Pause"));
+        trayMenu.addSeparator();
+        QAction* actQuit = trayMenu.addAction(QStringLiteral("Quit"));
+
+        QObject::connect(actShowFull, &QAction::triggered, &app, [&]() {
+            if (activeWindow) {
+                activeWindow->show();
+                activeWindow->raise();
+                activeWindow->requestActivate();
+            }
+        });
+        QObject::connect(actToWidget, &QAction::triggered, &app, [&]() {
+            if (!widgetWindow || !widgetWindow->isVisible()) toggleWidget();
+            if (activeWindow) activeWindow->hide();
+        });
+        QObject::connect(actToggleWidget, &QAction::triggered, &app, toggleWidget);
+        QObject::connect(actPicker, &QAction::triggered, &app, togglePicker);
+        QObject::connect(actDrawer, &QAction::triggered, &app, toggleDrawer);
+        QObject::connect(actPlayPause, &QAction::triggered, &app, [&]() { playerClient.toggle(); });
+        QObject::connect(actQuit, &QAction::triggered, &app, &QCoreApplication::quit);
+        QObject::connect(&tray, &QSystemTrayIcon::activated, &app, [&](QSystemTrayIcon::ActivationReason reason) {
+            if (reason == QSystemTrayIcon::DoubleClick) {
+                if (activeWindow && activeWindow->isVisible()) {
+                    if (!widgetWindow || !widgetWindow->isVisible()) toggleWidget();
+                    activeWindow->hide();
+                } else if (activeWindow) {
+                    activeWindow->show();
+                    activeWindow->raise();
+                    activeWindow->requestActivate();
+                }
+            }
+        });
+        tray.setContextMenu(&trayMenu);
+        tray.show();
+    }
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&]() {
         HostSettings snapshot;
