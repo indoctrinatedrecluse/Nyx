@@ -5,6 +5,13 @@ All notable changes to Nyx are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-21
+
+### Added
+- **System tray "Switch Theme ▸" submenu:** Lists all valid installed theme packs with a checkmark on the active theme and switches live on click.
+- **New `window` catalogue commands:** `window.openPicker` and `window.switchToWidget` (synced with `docs/theme-api.json`).
+- **Theme-specific Picker & Widget buttons in all 5 bundled themes:** `SKINS`/`MINI` (`retro-deck`), `THEMES`/`PiP` (`holo-bloom`), `PACKS`/`MINI` (`ecosystem`), `HULL`/`POD` (`starship`), and `THEMES`/`WIDGET` (`samurai`).
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

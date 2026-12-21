@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(Nyx VERSION 0.3.0 LANGUAGES C CXX)
+project(Nyx VERSION 1.0.1 LANGUAGES C CXX)
 
 # Windows executables embed the Nyx icon through a .rc resource script.
 if(WIN32)

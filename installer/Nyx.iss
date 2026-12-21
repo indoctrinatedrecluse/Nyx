@@ -1,5 +1,5 @@
 #ifndef NyxVersion
-  #define NyxVersion "1.0.0"
+  #define NyxVersion "1.0.1"
 #endif
 
 [Setup]
