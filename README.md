@@ -83,6 +83,7 @@ tests/                    Python 3 pipe harness, fixtures and committed test sui
   test_formats.py         format decoding, library, persistence and hardening checks
   test_host_cli.py        CLI modes, catalogue drift vs docs/theme-api.json, --validate
   test_pack_validation.py generated valid/invalid packs and located diagnostics
+tools/install_qt.py       CI helper: fetches the official Qt 6.12.1 kit archives (py7zr)
 src/
   api/nyx_api.h           shared contract 0.4: NDJSON messages, commands, state names
   api/nyx_theme.h         theme contract api 1.1: pack layout, document schema, primitives, arg ranges
@@ -144,7 +145,7 @@ python tests\test_host_cli.py
 python tests\test_pack_validation.py
 ```
 
-By default the scripts use `build/debug/src/core/nyx-core.exe` and `build/debug/nyx-host.exe`; override with `NYX_CORE` and `NYX_HOST`, e.g. to test a preset or CI build. Core tests run in a temporary settings directory (`NYX_SETTINGS_DIR`) and default to the miniaudio null audio backend (`NYX_AUDIO_NULL=1`), so they work on machines and CI runners with no audio endpoint. `tests/fixtures/` holds small generated audio files (valid formats, bad/truncated files, a three-track music folder). GitHub Actions (`.github/workflows/ci.yml`) builds both executables on `windows-latest` and runs all four suites on push to `master` and on pull requests.
+By default the scripts use `build/debug/src/core/nyx-core.exe` and `build/debug/nyx-host.exe`; override with `NYX_CORE` and `NYX_HOST`, e.g. to test a preset or CI build. Core tests run in a temporary settings directory (`NYX_SETTINGS_DIR`) and default to the miniaudio null audio backend (`NYX_AUDIO_NULL=1`), so they work on machines and CI runners with no audio endpoint. `tests/fixtures/` holds small generated audio files (valid formats, bad/truncated files, a three-track music folder). GitHub Actions (`.github/workflows/ci.yml`) builds both executables on `windows-latest` and runs all four suites on push to `master` and on pull requests. The runner installs Qt 6.12.1 with `tools/install_qt.py`, which downloads the official archives directly (aqtinstall cannot handle Qt 6.11+'s per-architecture repository layout) and caches the extracted kit between runs.
 
 ## Running the POC
 

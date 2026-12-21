@@ -9,6 +9,10 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      QT_VERSION: "6.12.1"
+      QT_DOWNLOAD_ROOT: ${{ runner.workspace }}/Qt
+      QT_ROOT_DIR: ${{ runner.workspace }}/Qt/6.12.1/msvc2022_64
 
     steps:
       - uses: actions/checkout@v4
@@ -17,13 +21,21 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Qt 6.12.1 (MSVC 2022 x64)
-        uses: jurplel/install-qt-action@v4
+      - name: Cache Qt kit
+        uses: actions/cache@v4
         with:
-          version: "6.12.1"
-          arch: win64_msvc2022_64
-          modules: qtquick3d qtshadertools
-          cache: true
+          path: ${{ env.QT_ROOT_DIR }}
+          key: qt-${{ env.QT_VERSION }}-msvc2022_64-quick3d-shadertools-v1
+
+      # aqtinstall 3.3 cannot install Qt 6.11+ (per-architecture repository
+      # metadata), so tools/install_qt.py fetches the official archives directly.
+      - name: Install Qt (official repository)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$env:QT_ROOT_DIR/.nyx-qt-install.json")) {
+            python -m pip install --disable-pip-version-check py7zr==1.1.0 defusedxml
+            python tools/install_qt.py --version $env:QT_VERSION --arch win64_msvc2022_64 --output $env:QT_DOWNLOAD_ROOT --modules qtquick3d qtshadertools qtquicktimeline qtimageformats
+          }
 
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
