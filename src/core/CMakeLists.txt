@@ -10,6 +10,7 @@
 add_executable(nyx_core
     main.cpp
     player.cpp
+    dsp.cpp
     channel.cpp
     decoder.cpp
     ogg_opus.cpp

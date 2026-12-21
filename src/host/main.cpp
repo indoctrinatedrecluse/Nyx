@@ -56,6 +56,7 @@ struct Options {
     bool noShell = false;
     bool noSingleInstance = false;
     bool picker = false;
+    bool drawer = false;
     bool help = false;
 };
 
@@ -98,6 +99,7 @@ void printUsage(QTextStream& out)
            "  --no-shell           Do not bind SMTC media keys or taskbar thumbnail buttons\n"
            "  --no-single-instance Do not hand off to (or listen for) a running host instance\n"
            "  --picker             Open the visual theme pack picker window\n"
+           "  --drawer             Open the media drawer (playlists, audio output, library, art)\n"
            "  --screenshot <file>  Save the rendered window to a PNG file once and exit\n"
            "  --screenshot-delay <ms>  Wait this long before taking the screenshot (default 1500)\n"
            "  --help               Show this text\n\n"
@@ -173,6 +175,8 @@ bool parseArgs(int argc, char* argv[], Options* opts, QString* error)
             opts->noSingleInstance = true;
         } else if (key == QLatin1String("--picker")) {
             opts->picker = true;
+        } else if (key == QLatin1String("--drawer")) {
+            opts->drawer = true;
         } else if (key == QLatin1String("--screenshot")) {
             if (!takeValue(&opts->screenshot)) {
                 *error = QStringLiteral("--screenshot needs an output PNG path");
@@ -500,6 +504,18 @@ int runGui(int argc, char* argv[])
         if (!engine.rootObjects().isEmpty()) {
             if (QQuickWindow* pw = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast()))
                 pw->show();
+        }
+    }
+
+    if (opts.drawer && opts.screenshot.isEmpty()) {
+        engine.setInitialProperties({
+            {QStringLiteral("player"), QVariant::fromValue(static_cast<QObject*>(&playerClient))},
+            {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
+        });
+        engine.loadFromModule("Nyx.Host", "MediaDrawer");
+        if (!engine.rootObjects().isEmpty()) {
+            if (QQuickWindow* dw = qobject_cast<QQuickWindow*>(engine.rootObjects().constLast()))
+                dw->show();
         }
     }
 

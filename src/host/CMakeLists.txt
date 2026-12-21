@@ -31,6 +31,8 @@ qt_add_executable(nyx_host
     themecatalog.cpp
     themebuilder.h
     themebuilder.cpp
+    themebuild_util.h
+    themebuild_util.cpp
     themebridge.h
     themebridge.cpp
     thememanager.h
@@ -58,6 +60,7 @@ qt_add_qml_module(nyx_host
         qml/FallbackSurface.qml
         qml/FallbackSlot.qml
         qml/ThemePicker.qml
+        qml/MediaDrawer.qml
         qml/NyxRect.qml
         qml/NyxText.qml
         qml/NyxImage.qml
