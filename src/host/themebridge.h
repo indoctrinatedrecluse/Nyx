@@ -52,6 +52,9 @@ public:
     Q_INVOKABLE void reloadTheme();
     Q_INVOKABLE void refreshThemes();
     Q_INVOKABLE void openDroppedUrl(const QUrl& url);
+    Q_INVOKABLE void showMainWindow();
+    Q_INVOKABLE void togglePicker();
+    Q_INVOKABLE void toggleDrawer();
 
 signals:
     void windowChanged();
@@ -60,6 +63,9 @@ signals:
     void themeRequested(const QString& idOrPath);
     void reloadRequested();
     void refreshThemesRequested();
+    void showMainWindowRequested();
+    void togglePickerRequested();
+    void toggleDrawerRequested();
 
 private:
     PlayerClient* player_ = nullptr;

@@ -539,6 +539,7 @@ int runGui(int argc, char* argv[])
         if (!widgetWindow) {
             engine.setInitialProperties({
                 {QStringLiteral("player"), QVariant::fromValue(static_cast<QObject*>(&playerClient))},
+                {QStringLiteral("nyxBridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))},
             });
             engine.loadFromModule("Nyx.Host", "MiniWidget");
             if (!engine.rootObjects().isEmpty())
@@ -548,6 +549,16 @@ int runGui(int argc, char* argv[])
         if (widgetWindow->isVisible()) widgetWindow->hide();
         else { widgetWindow->show(); widgetWindow->raise(); }
     };
+
+    QObject::connect(&bridge, &ThemeBridge::togglePickerRequested, &app, togglePicker);
+    QObject::connect(&bridge, &ThemeBridge::toggleDrawerRequested, &app, toggleDrawer);
+    QObject::connect(&bridge, &ThemeBridge::showMainWindowRequested, &app, [&]() {
+        if (activeWindow) {
+            activeWindow->show();
+            activeWindow->raise();
+            activeWindow->requestActivate();
+        }
+    });
 
     // Global in-app shortcuts (Ctrl+T picker, Ctrl+L drawer, Ctrl+W PiP widget)
     class ShortcutFilter : public QObject {
@@ -575,7 +586,7 @@ int runGui(int argc, char* argv[])
 
     if (opts.picker && opts.screenshot.isEmpty()) togglePicker();
     if (opts.drawer && opts.screenshot.isEmpty()) toggleDrawer();
-    if (opts.widget && opts.screenshot.isEmpty()) toggleWidget();
+    if (opts.widget) toggleWidget();
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&]() {
         HostSettings snapshot;
@@ -594,8 +605,8 @@ int runGui(int argc, char* argv[])
     // exits; used to preview theme packs and to verify rendering without a
     // desktop session.
     if (!opts.screenshot.isEmpty()) {
-        QTimer::singleShot(opts.screenshotDelayMs, &app, [&app, &engine, &manager, &out, &errStream, &opts]() {
-            QQuickWindow* window = manager.currentWindow();
+        QTimer::singleShot(opts.screenshotDelayMs, &app, [&app, &engine, &manager, &widgetWindow, &out, &errStream, &opts]() {
+            QQuickWindow* window = (opts.widget && widgetWindow) ? widgetWindow.data() : manager.currentWindow();
             if (!window && !engine.rootObjects().isEmpty())
                 window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
             if (!window) {
@@ -612,7 +623,7 @@ int runGui(int argc, char* argv[])
             // alpha layer at the grab's scale and punch the image through it.
             // Both layers are pinned to a pixel ratio of 1 so the composite is
             // a plain pixel-to-pixel blend.
-            QRegion mask = manager.currentShape();
+            QRegion mask = opts.widget ? QRegion() : manager.currentShape();
             if (mask.isEmpty()) mask = window->mask();
             if (!mask.isEmpty() && !image.isNull()) {
                 const qreal scaleX = window->width() > 0 ? qreal(image.width()) / window->width() : 1.0;

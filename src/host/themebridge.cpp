@@ -98,6 +98,21 @@ void ThemeBridge::openDroppedUrl(const QUrl& url)
     if (player_) player_->playFile(fi.absoluteFilePath());
 }
 
+void ThemeBridge::showMainWindow()
+{
+    emit showMainWindowRequested();
+}
+
+void ThemeBridge::togglePicker()
+{
+    emit togglePickerRequested();
+}
+
+void ThemeBridge::toggleDrawer()
+{
+    emit toggleDrawerRequested();
+}
+
 void ThemeBridge::invoke(const QString& command, const QVariantMap& args)
 {
     if (command == QLatin1String("transport.play")) {
